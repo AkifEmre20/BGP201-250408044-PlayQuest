@@ -1,43 +1,34 @@
-import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { GameCover } from '@/components/game-cover';
+import { GENRE_FILTERS } from '@/constants/games';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useGames } from '@/hooks/use-games';
 
-const featuredGames = [
-  {
-    title: 'Counter-Strike 2',
-    genre: 'FPS',
-    rating: '4.8',
-    image: require('@/assets/images/counter-strike-2-logo.jpg'),
-  },
-  {
-    title: "Assassin's Creed",
-    genre: 'Aksiyon / Macera',
-    rating: '4.7',
-    image: require('@/assets/images/assassins-creed-logo.jpg'),
-  },
-  {
-    title: 'Cyberpunk 2077',
-    genre: 'RPG',
-    rating: '4.9',
-    image: require('@/assets/images/cyberpunk-2077-logo.jpg'),
-  },
-];
-
-const categories = ['Hepsi', 'Aksiyon', 'RPG', 'FPS', 'Macera', 'Yarış'];
+/** Ana sayfadaki "Haftanın Oyunu" kartında gösterilecek oyun. */
+const HERO_APP_ID = 1091500;
 
 export default function HomeScreen() {
-  const [selectedCategory, setSelectedCategory] = useState('Hepsi');
+  const [selectedCategory, setSelectedCategory] = useState<string>('Hepsi');
+  const { games, status, failedCount, refresh } = useGames();
+
+  const hero = games.find((game) => game.appId === HERO_APP_ID) ?? games[0];
+  const recommendations = games.filter((game) => game.appId !== hero?.appId);
+  const visibleGames =
+    selectedCategory === 'Hepsi'
+      ? recommendations
+      : recommendations.filter((game) => game.genres.includes(selectedCategory));
+
+  const hasWarning = status === 'error' || failedCount > 0;
 
   return (
     <View style={styles.screen}>
       <SafeAreaView edges={['top']} style={styles.safeArea}>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.content}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
           <View style={styles.header}>
             <View>
               <Text style={styles.greeting}>Merhaba,</Text>
@@ -49,44 +40,64 @@ export default function HomeScreen() {
             </Pressable>
           </View>
 
-          <Pressable
-            style={({ pressed }) => [styles.hero, pressed && styles.pressed]}>
-            <Image
-              source={require('@/assets/images/cyberpunk-2077-logo.jpg')}
-              style={styles.heroImage}
-              contentFit="cover"
-            />
-            <View style={styles.heroOverlay} />
-            <View style={styles.heroContent}>
-              <View style={styles.heroBadge}>
-                <Text style={styles.heroBadgeText}>HAFTANIN OYUNU</Text>
+          {hasWarning ? (
+            <Pressable
+              onPress={refresh}
+              style={({ pressed }) => [styles.banner, pressed && styles.pressed]}>
+              <SymbolView name="exclamationmark.triangle.fill" tintColor="#FF6B81" size={14} />
+              <Text style={styles.bannerText}>
+                {status === 'error'
+                  ? "Steam'e ulaşılamadı, yerel veriler gösteriliyor."
+                  : `${failedCount} oyun Steam'den yüklenemedi.`}
+              </Text>
+              <Text style={styles.bannerAction}>Yenile</Text>
+            </Pressable>
+          ) : null}
+
+          {hero ? (
+            <Pressable style={({ pressed }) => [styles.hero, pressed && styles.pressed]}>
+              <GameCover
+                source={hero.wideImageSource}
+                label={hero.title}
+                style={styles.heroImage}
+              />
+              <View style={styles.heroOverlay} />
+              <View style={styles.heroContent}>
+                <View style={styles.heroBadge}>
+                  <Text style={styles.heroBadgeText}>HAFTANIN OYUNU</Text>
+                </View>
+                <Text numberOfLines={1} style={styles.heroTitle}>
+                  {hero.title}
+                </Text>
+                <View style={styles.heroMeta}>
+                  {hero.rating ? (
+                    <>
+                      <SymbolView name="star.fill" tintColor="#C8FF3D" size={14} />
+                      <Text style={styles.heroRating}>{hero.rating}</Text>
+                    </>
+                  ) : null}
+                  <Text numberOfLines={1} style={styles.heroGenre}>
+                    {hero.genreLabel}
+                  </Text>
+                </View>
               </View>
-              <Text style={styles.heroTitle}>Cyberpunk 2077</Text>
-              <View style={styles.heroMeta}>
-                <SymbolView name="star.fill" tintColor="#C8FF3D" size={14} />
-                <Text style={styles.heroRating}>4.9</Text>
-                <Text style={styles.heroGenre}>Aksiyon / RPG</Text>
+              <View style={styles.playButton}>
+                <SymbolView name="play.fill" tintColor="#101308" size={18} />
               </View>
-            </View>
-            <View style={styles.playButton}>
-              <SymbolView name="play.fill" tintColor="#101308" size={18} />
-            </View>
-          </Pressable>
+            </Pressable>
+          ) : null}
 
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.categoryRow}>
-            {categories.map((category) => {
+            {GENRE_FILTERS.map((category) => {
               const isSelected = selectedCategory === category;
               return (
                 <Pressable
                   key={category}
                   onPress={() => setSelectedCategory(category)}
-                  style={[
-                    styles.categoryChip,
-                    isSelected && styles.categoryChipSelected,
-                  ]}>
+                  style={[styles.categoryChip, isSelected && styles.categoryChipSelected]}>
                   <Text style={[styles.categoryText, isSelected && styles.categoryTextSelected]}>
                     {category}
                   </Text>
@@ -98,47 +109,74 @@ export default function HomeScreen() {
           <View style={styles.sectionHeader}>
             <View>
               <Text style={styles.sectionTitle}>Senin için seçtik</Text>
-              <Text style={styles.sectionSubtitle}>Beğenilerine göre önerildi</Text>
+              <Text style={styles.sectionSubtitle}>
+                {status === 'loading'
+                  ? "Steam'den güncelleniyor..."
+                  : 'Steam verilerine göre önerildi'}
+              </Text>
             </View>
-            <Pressable>
+            <Pressable onPress={() => router.push('/explore')}>
               <Text style={styles.seeAll}>Tümünü gör</Text>
             </Pressable>
           </View>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.gameRow}>
-            {featuredGames.map((game) => (
-              <Pressable
-                key={game.title}
-                style={({ pressed }) => [styles.gameCard, pressed && styles.pressed]}>
-                <View>
-                  <Image source={game.image} style={styles.gameImage} contentFit="cover" />
-                  <View style={styles.ratingBadge}>
-                    <SymbolView name="star.fill" tintColor="#C8FF3D" size={10} />
-                    <Text style={styles.ratingText}>{game.rating}</Text>
+          {status === 'loading' && recommendations.every((game) => !game.isLive) ? (
+            <View style={styles.loadingCard}>
+              <ActivityIndicator color="#C8FF3D" />
+              <Text style={styles.loadingText}>Oyunlar yükleniyor</Text>
+            </View>
+          ) : visibleGames.length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.gameRow}>
+              {visibleGames.map((game) => (
+                <Pressable
+                  key={game.appId}
+                  style={({ pressed }) => [styles.gameCard, pressed && styles.pressed]}>
+                  <View>
+                    <GameCover
+                      source={game.imageSource}
+                      label={game.title}
+                      style={styles.gameImage}
+                    />
+                    {game.rating ? (
+                      <View style={styles.ratingBadge}>
+                        <SymbolView name="star.fill" tintColor="#C8FF3D" size={10} />
+                        <Text style={styles.ratingText}>{game.rating}</Text>
+                      </View>
+                    ) : null}
                   </View>
-                </View>
-                <Text style={styles.gameTitle}>{game.title}</Text>
-                <Text style={styles.gameGenre}>{game.genre}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
+                  <Text numberOfLines={1} style={styles.gameTitle}>
+                    {game.title}
+                  </Text>
+                  <Text numberOfLines={1} style={styles.gameGenre}>
+                    {game.genreLabel}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          ) : (
+            <View style={styles.emptyRow}>
+              <Text style={styles.emptyRowText}>Bu kategoride oyun yok.</Text>
+            </View>
+          )}
 
           <View style={styles.statsCard}>
             <View style={styles.statItem}>
-              <Text style={styles.statNumber}>12</Text>
-              <Text style={styles.statLabel}>Oynanan</Text>
+              <Text style={styles.statNumber}>{games.length}</Text>
+              <Text style={styles.statLabel}>Oyun</Text>
             </View>
             <View style={styles.statDivider} />
             <View style={styles.statItem}>
-              <Text style={styles.statNumber}>8</Text>
-              <Text style={styles.statLabel}>Favoriler</Text>
+              <Text style={styles.statNumber}>{games.filter((game) => game.isLive).length}</Text>
+              <Text style={styles.statLabel}>Steam&apos;de</Text>
             </View>
             <View style={styles.statDivider} />
             <View style={styles.statItem}>
-              <Text style={styles.statNumber}>4.8</Text>
+              <Text style={styles.statNumber}>
+                {averageRating(games.map((game) => game.rating)) ?? '—'}
+              </Text>
               <Text style={styles.statLabel}>Ortalama</Text>
             </View>
           </View>
@@ -146,6 +184,19 @@ export default function HomeScreen() {
       </SafeAreaView>
     </View>
   );
+}
+
+function averageRating(ratings: (string | null)[]): string | null {
+  const values = ratings
+    .filter((rating): rating is string => rating !== null)
+    .map((rating) => Number(rating))
+    .filter((value) => Number.isFinite(value));
+
+  if (values.length === 0) {
+    return null;
+  }
+
+  return (values.reduce((total, value) => total + value, 0) / values.length).toFixed(1);
 }
 
 const styles = StyleSheet.create({
@@ -203,6 +254,28 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: '#090A10',
   },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#3A2430',
+    backgroundColor: '#1C1520',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: Spacing.three,
+  },
+  bannerText: {
+    flex: 1,
+    color: '#D9B8C2',
+    fontSize: 11,
+  },
+  bannerAction: {
+    color: '#C8FF3D',
+    fontSize: 11,
+    fontWeight: '800',
+  },
   hero: {
     height: 210,
     borderRadius: 24,
@@ -223,6 +296,7 @@ const styles = StyleSheet.create({
   heroContent: {
     position: 'absolute',
     left: 18,
+    right: 80,
     bottom: 18,
   },
   heroBadge: {
@@ -258,6 +332,7 @@ const styles = StyleSheet.create({
     color: '#D1D3DE',
     fontSize: 12,
     marginLeft: 10,
+    flexShrink: 1,
   },
   playButton: {
     position: 'absolute',
@@ -358,6 +433,33 @@ const styles = StyleSheet.create({
     color: '#777C91',
     fontSize: 12,
     marginTop: 3,
+  },
+  loadingCard: {
+    height: 210,
+    borderRadius: 18,
+    backgroundColor: '#141620',
+    borderWidth: 1,
+    borderColor: '#262836',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loadingText: {
+    color: '#777C91',
+    fontSize: 12,
+    marginTop: 10,
+  },
+  emptyRow: {
+    height: 120,
+    borderRadius: 18,
+    backgroundColor: '#141620',
+    borderWidth: 1,
+    borderColor: '#262836',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyRowText: {
+    color: '#777C91',
+    fontSize: 12,
   },
   statsCard: {
     height: 86,

@@ -1,78 +1,39 @@
-import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { GameCover } from '@/components/game-cover';
+import { GENRE_FILTERS } from '@/constants/games';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
-type Game = {
-  title: string;
-  genre: string;
-  rating: string;
-  image: string | number;
-};
-
-const categories = ['Hepsi', 'Aksiyon', 'RPG', 'FPS', 'Macera', 'Yarış'];
-
-const games: Game[] = [
-  {
-    title: 'Counter-Strike 2',
-    genre: 'FPS',
-    rating: '4.8',
-    image: require('@/assets/images/counter-strike-2-logo.jpg'),
-  },
-  {
-    title: "Assassin's Creed",
-    genre: 'Aksiyon / Macera',
-    rating: '4.7',
-    image: require('@/assets/images/assassins-creed-logo.jpg'),
-  },
-  {
-    title: 'Mafia',
-    genre: 'Aksiyon / Macera',
-    rating: '4.6',
-    image: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=85',
-  },
-  {
-    title: 'Grand Theft Auto V',
-    genre: 'Aksiyon',
-    rating: '4.9',
-    image: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=900&q=85',
-  },
-  {
-    title: 'Cyberpunk 2077',
-    genre: 'RPG',
-    rating: '4.9',
-    image: require('@/assets/images/cyberpunk-2077-logo.jpg'),
-  },
-  {
-    title: 'Red Dead Redemption 2',
-    genre: 'Macera / RPG',
-    rating: '4.9',
-    image: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=900&q=85',
-  },
-];
+import { useGames } from '@/hooks/use-games';
 
 export default function ExploreScreen() {
   const [searchText, setSearchText] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('Hepsi');
+  const [selectedCategory, setSelectedCategory] = useState<string>('Hepsi');
+  const { games, status, failedCount, refresh } = useGames();
 
+  const searchTerm = searchText.trim().toLowerCase();
   const filteredGames = games.filter((game) => {
-    const matchesSearch = game.title.toLowerCase().includes(searchText.toLowerCase());
+    const matchesSearch =
+      searchTerm.length === 0 ||
+      game.title.toLowerCase().includes(searchTerm) ||
+      game.genres.some((genre) => genre.toLowerCase().includes(searchTerm));
     const matchesCategory =
-      selectedCategory === 'Hepsi' || game.genre.includes(selectedCategory);
+      selectedCategory === 'Hepsi' || game.genres.includes(selectedCategory);
     return matchesSearch && matchesCategory;
   });
+
+  const hasWarning = status === 'error' || failedCount > 0;
 
   return (
     <View style={styles.screen}>
       <SafeAreaView edges={['top']} style={styles.safeArea}>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.content}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
           <Text style={styles.title}>Oyun Keşfet</Text>
-          <Text style={styles.subtitle}>Yeni dünyalar, yeni maceralar</Text>
+          <Text style={styles.subtitle}>
+            {status === 'loading' ? "Steam'den güncelleniyor..." : 'Steam kataloğundan seçilmiş oyunlar'}
+          </Text>
 
           <View style={styles.searchBox}>
             <SymbolView name="magnifyingglass" tintColor="#777C91" size={18} />
@@ -85,20 +46,31 @@ export default function ExploreScreen() {
             />
           </View>
 
+          {hasWarning ? (
+            <Pressable
+              onPress={refresh}
+              style={({ pressed }) => [styles.banner, pressed && styles.pressed]}>
+              <SymbolView name="exclamationmark.triangle.fill" tintColor="#FF6B81" size={14} />
+              <Text style={styles.bannerText}>
+                {status === 'error'
+                  ? "Steam'e ulaşılamadı, yerel veriler gösteriliyor."
+                  : `${failedCount} oyun Steam'den yüklenemedi.`}
+              </Text>
+              <Text style={styles.bannerAction}>Yenile</Text>
+            </Pressable>
+          ) : null}
+
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.categoryRow}>
-            {categories.map((category) => {
+            {GENRE_FILTERS.map((category) => {
               const isSelected = selectedCategory === category;
               return (
                 <Pressable
                   key={category}
                   onPress={() => setSelectedCategory(category)}
-                  style={[
-                    styles.categoryChip,
-                    isSelected && styles.categoryChipSelected,
-                  ]}>
+                  style={[styles.categoryChip, isSelected && styles.categoryChipSelected]}>
                   <Text style={[styles.categoryText, isSelected && styles.categoryTextSelected]}>
                     {category}
                   </Text>
@@ -116,16 +88,34 @@ export default function ExploreScreen() {
             <View style={styles.gameGrid}>
               {filteredGames.map((game) => (
                 <Pressable
-                  key={game.title}
+                  key={game.appId}
                   style={({ pressed }) => [styles.gameCard, pressed && styles.pressed]}>
-                  <Image source={typeof game.image === 'string' ? { uri: game.image } : game.image} style={styles.gameImage} contentFit="cover" />
-                  <View style={styles.ratingBadge}>
-                    <SymbolView name="star.fill" tintColor="#C8FF3D" size={10} />
-                    <Text style={styles.ratingText}>{game.rating}</Text>
+                  <View>
+                    <GameCover
+                      source={game.imageSource}
+                      label={game.title}
+                      style={styles.gameImage}
+                    />
+                    {game.rating ? (
+                      <View style={styles.ratingBadge}>
+                        <SymbolView name="star.fill" tintColor="#C8FF3D" size={10} />
+                        <Text style={styles.ratingText}>{game.rating}</Text>
+                      </View>
+                    ) : null}
                   </View>
                   <View style={styles.gameInfo}>
-                    <Text numberOfLines={1} style={styles.gameTitle}>{game.title}</Text>
-                    <Text numberOfLines={1} style={styles.gameGenre}>{game.genre}</Text>
+                    <Text numberOfLines={1} style={styles.gameTitle}>
+                      {game.title}
+                    </Text>
+                    <Text numberOfLines={1} style={styles.gameGenre}>
+                      {game.genreLabel}
+                    </Text>
+                    {game.releaseDate ? (
+                      <Text numberOfLines={1} style={styles.gameMeta}>
+                        {game.releaseDate}
+                        {game.developer ? ` · ${game.developer}` : ''}
+                      </Text>
+                    ) : null}
                   </View>
                 </Pressable>
               ))}
@@ -134,7 +124,7 @@ export default function ExploreScreen() {
             <View style={styles.emptyState}>
               <SymbolView name="gamecontroller" tintColor="#777C91" size={38} />
               <Text style={styles.emptyTitle}>Oyun bulunamadı</Text>
-              <Text style={styles.emptyText}>Farkli bir arama veya kategori deneyin.</Text>
+              <Text style={styles.emptyText}>Farklı bir arama veya kategori deneyin.</Text>
             </View>
           )}
         </ScrollView>
@@ -186,6 +176,28 @@ const styles = StyleSheet.create({
     color: '#F7F8FC',
     fontSize: 14,
     marginLeft: 9,
+  },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#3A2430',
+    backgroundColor: '#1C1520',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  bannerText: {
+    flex: 1,
+    color: '#D9B8C2',
+    fontSize: 11,
+  },
+  bannerAction: {
+    color: '#C8FF3D',
+    fontSize: 11,
+    fontWeight: '800',
   },
   categoryRow: {
     gap: 8,
@@ -273,6 +285,11 @@ const styles = StyleSheet.create({
     color: '#777C91',
     fontSize: 12,
     marginTop: 3,
+  },
+  gameMeta: {
+    color: '#5C6074',
+    fontSize: 11,
+    marginTop: 2,
   },
   emptyState: {
     height: 220,
