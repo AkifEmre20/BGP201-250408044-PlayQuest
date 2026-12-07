@@ -60,6 +60,28 @@ export function buildFallbackGames(): PlayQuestGame[] {
   return GAME_CATALOG.map((entry) => toGame(entry, null));
 }
 
+/**
+ * Hedef oyunun türlerine en çok benzeyen oyunları döndürür.
+ * Ortak tür sayısı eşitse Steam puanı yüksek olan öne çıkar.
+ */
+export function findSimilarGames(
+  games: PlayQuestGame[],
+  target: PlayQuestGame,
+  limit = 3,
+): PlayQuestGame[] {
+  return games
+    .filter((game) => game.appId !== target.appId)
+    .map((game) => ({
+      game,
+      sharedGenres: game.genres.filter((genre) => target.genres.includes(genre)).length,
+      score: Number(game.rating ?? 0),
+    }))
+    .filter((item) => item.sharedGenres > 0)
+    .sort((a, b) => b.sharedGenres - a.sharedGenres || b.score - a.score)
+    .slice(0, limit)
+    .map((item) => item.game);
+}
+
 /** Katalogdaki oyunları Steam bilgileriyle birleştirir; başarısız olanlar yerel veriyle kalır. */
 export async function loadGames(options: { forceRefresh?: boolean } = {}): Promise<GamesResult> {
   const { games: steamGames, failedAppIds } = await getSteamGames(

@@ -42,10 +42,28 @@ export const GAME_CATALOG: GameCatalogEntry[] = [
   { appId: 1551360, fallbackTitle: 'Forza Horizon 5' },
   { appId: 1593500, fallbackTitle: 'God of War' },
   { appId: 2050650, fallbackTitle: 'Resident Evil 4' },
+  { appId: 489830, fallbackTitle: 'The Elder Scrolls V: Skyrim' },
+  { appId: 620, fallbackTitle: 'Portal 2' },
+  { appId: 413150, fallbackTitle: 'Stardew Valley' },
+  { appId: 367520, fallbackTitle: 'Hollow Knight' },
+  { appId: 814380, fallbackTitle: 'Sekiro: Shadows Die Twice' },
+  { appId: 782330, fallbackTitle: 'DOOM Eternal', extraGenres: ['FPS'] },
+  { appId: 1151640, fallbackTitle: 'Horizon Zero Dawn' },
+  { appId: 1426210, fallbackTitle: 'It Takes Two' },
+  { appId: 582010, fallbackTitle: 'Monster Hunter: World' },
+  { appId: 1222140, fallbackTitle: 'Detroit: Become Human' },
 ];
 
 /** Ana sayfa ve Keşfet ekranlarındaki filtre çipleri. */
-export const GENRE_FILTERS = ['Hepsi', 'Aksiyon', 'RPG', 'Macera', 'Yarış', 'FPS'] as const;
+export const GENRE_FILTERS = [
+  'Hepsi',
+  'Aksiyon',
+  'RPG',
+  'Macera',
+  'Yarış',
+  'FPS',
+  'Simülasyon',
+] as const;
 
 /** Steam Türkçe tür adlarını uygulamadaki ortak etiketlere indirger. */
 const GENRE_ALIASES: Record<string, string> = {
@@ -66,6 +84,8 @@ const GENRE_ALIASES: Record<string, string> = {
   fps: 'FPS',
   'oynaması ücretsiz': 'Ücretsiz',
   'free to play': 'Ücretsiz',
+  'bağımsız yapımcı': 'Bağımsız',
+  indie: 'Bağımsız',
 };
 
 export function normalizeGenre(genre: string): string {

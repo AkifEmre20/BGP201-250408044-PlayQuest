@@ -1,16 +1,21 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GameCover } from '@/components/game-cover';
 import { GENRE_FILTERS } from '@/constants/games';
+import { Icons } from '@/constants/icons';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useGames } from '@/hooks/use-games';
 
 /** Ana sayfadaki "Haftanın Oyunu" kartında gösterilecek oyun. */
 const HERO_APP_ID = 1091500;
+
+function openGame(appId: number) {
+  router.push({ pathname: '/game/[appId]', params: { appId: String(appId) } });
+}
 
 export default function HomeScreen() {
   const [selectedCategory, setSelectedCategory] = useState<string>('Hepsi');
@@ -44,7 +49,7 @@ export default function HomeScreen() {
             <Pressable
               onPress={refresh}
               style={({ pressed }) => [styles.banner, pressed && styles.pressed]}>
-              <SymbolView name="exclamationmark.triangle.fill" tintColor="#FF6B81" size={14} />
+              <SymbolView name={Icons.warning} tintColor="#FF6B81" size={14} />
               <Text style={styles.bannerText}>
                 {status === 'error'
                   ? "Steam'e ulaşılamadı, yerel veriler gösteriliyor."
@@ -55,7 +60,9 @@ export default function HomeScreen() {
           ) : null}
 
           {hero ? (
-            <Pressable style={({ pressed }) => [styles.hero, pressed && styles.pressed]}>
+            <Pressable
+              onPress={() => openGame(hero.appId)}
+              style={({ pressed }) => [styles.hero, pressed && styles.pressed]}>
               <GameCover
                 source={hero.wideImageSource}
                 label={hero.title}
@@ -72,7 +79,7 @@ export default function HomeScreen() {
                 <View style={styles.heroMeta}>
                   {hero.rating ? (
                     <>
-                      <SymbolView name="star.fill" tintColor="#C8FF3D" size={14} />
+                      <SymbolView name={Icons.star} tintColor="#C8FF3D" size={14} />
                       <Text style={styles.heroRating}>{hero.rating}</Text>
                     </>
                   ) : null}
@@ -82,7 +89,7 @@ export default function HomeScreen() {
                 </View>
               </View>
               <View style={styles.playButton}>
-                <SymbolView name="play.fill" tintColor="#101308" size={18} />
+                <SymbolView name={Icons.play} tintColor="#101308" size={18} />
               </View>
             </Pressable>
           ) : null}
@@ -126,13 +133,16 @@ export default function HomeScreen() {
               <Text style={styles.loadingText}>Oyunlar yükleniyor</Text>
             </View>
           ) : visibleGames.length > 0 ? (
-            <ScrollView
+            <FlatList
+              data={visibleGames}
               horizontal
+              keyExtractor={(game) => String(game.appId)}
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.gameRow}>
-              {visibleGames.map((game) => (
+              contentContainerStyle={styles.gameRow}
+              style={styles.gameList}
+              renderItem={({ item: game }) => (
                 <Pressable
-                  key={game.appId}
+                  onPress={() => openGame(game.appId)}
                   style={({ pressed }) => [styles.gameCard, pressed && styles.pressed]}>
                   <View>
                     <GameCover
@@ -142,7 +152,7 @@ export default function HomeScreen() {
                     />
                     {game.rating ? (
                       <View style={styles.ratingBadge}>
-                        <SymbolView name="star.fill" tintColor="#C8FF3D" size={10} />
+                        <SymbolView name={Icons.star} tintColor="#C8FF3D" size={10} />
                         <Text style={styles.ratingText}>{game.rating}</Text>
                       </View>
                     ) : null}
@@ -154,8 +164,8 @@ export default function HomeScreen() {
                     {game.genreLabel}
                   </Text>
                 </Pressable>
-              ))}
-            </ScrollView>
+              )}
+            />
           ) : (
             <View style={styles.emptyRow}>
               <Text style={styles.emptyRowText}>Bu kategoride oyun yok.</Text>
@@ -396,6 +406,9 @@ const styles = StyleSheet.create({
   gameRow: {
     gap: 12,
     paddingRight: 16,
+  },
+  gameList: {
+    flexGrow: 0,
   },
   gameCard: {
     width: 145,
