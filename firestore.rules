@@ -1,0 +1,57 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidReview(data) {
+      return data.uid is string
+        && data.author is string
+        && data.appId is int
+        && data.rating is int
+        && data.rating >= 1
+        && data.rating <= 10
+        && data.comment is string
+        && data.comment.size() > 0
+        && data.comment.size() <= 500;
+    }
+
+    // Yorumlar: herkes okuyabilir, sadece giriş yapanlar yazabilir.
+    // Güncelleme ve silme yalnızca yorumun sahibi tarafından yapılabilir.
+    match /reviews/{reviewId} {
+      allow read: if true;
+
+      allow create: if isSignedIn()
+        && isValidReview(request.resource.data)
+        && request.resource.data.uid == request.auth.uid;
+
+      allow update: if isSignedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.appId == resource.data.appId
+        && isValidReview(request.resource.data);
+
+      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Kullanıcının kendi puanları.
+    match /ratings/{uid}/games/{appId} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+
+      allow create, update: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 10;
+
+      allow delete: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Kullanıcının kendi beğendikleri.
+    match /favorites/{uid}/games/{appId} {
+      allow read, write: if isSignedIn() && request.auth.uid == uid;
+    }
+  }
+}

@@ -7,8 +7,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { GameCover } from '@/components/game-cover';
 import { GENRE_FILTERS } from '@/constants/games';
 import { Icons } from '@/constants/icons';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset, MaxContentWidth, Spacing, WebTabBarInset } from '@/constants/theme';
+import { useAuth } from '@/hooks/use-auth';
 import { useGames } from '@/hooks/use-games';
+import { getUserDisplayName } from '@/services/auth';
 
 /** Ana sayfadaki "Haftanın Oyunu" kartında gösterilecek oyun. */
 const HERO_APP_ID = 1091500;
@@ -20,6 +22,8 @@ function openGame(appId: number) {
 export default function HomeScreen() {
   const [selectedCategory, setSelectedCategory] = useState<string>('Hepsi');
   const { games, status, failedCount, refresh } = useGames();
+  const { user } = useAuth();
+  const displayName = getUserDisplayName(user);
 
   const hero = games.find((game) => game.appId === HERO_APP_ID) ?? games[0];
   const recommendations = games.filter((game) => game.appId !== hero?.appId);
@@ -36,13 +40,24 @@ export default function HomeScreen() {
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
           <View style={styles.header}>
             <View>
-              <Text style={styles.greeting}>Merhaba,</Text>
-              <Text style={styles.username}>Oyuncu</Text>
+              <Text style={styles.greeting}>{user ? 'Hoş geldin,' : 'Merhaba,'}</Text>
+              <Text style={styles.username}>{displayName}</Text>
             </View>
-            <Pressable style={({ pressed }) => [styles.profileButton, pressed && styles.pressed]}>
-              <Text style={styles.profileText}>O</Text>
-              <View style={styles.onlineDot} />
-            </Pressable>
+            {user ? (
+              <Pressable
+                accessibilityLabel="Hesabım"
+                onPress={() => router.push('/auth')}
+                style={({ pressed }) => [styles.profileButton, pressed && styles.pressed]}>
+                <Text style={styles.profileText}>{displayName.charAt(0).toUpperCase()}</Text>
+                <View style={styles.onlineDot} />
+              </Pressable>
+            ) : (
+              <Pressable
+                onPress={() => router.push('/auth')}
+                style={({ pressed }) => [styles.loginButton, pressed && styles.pressed]}>
+                <Text style={styles.loginButtonText}>Giriş Yap</Text>
+              </Pressable>
+            )}
           </View>
 
           {hasWarning ? (
@@ -219,6 +234,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: Spacing.three,
+    paddingTop: WebTabBarInset,
     paddingBottom: BottomTabInset + Spacing.four,
     maxWidth: MaxContentWidth,
     width: '100%',
@@ -251,6 +267,19 @@ const styles = StyleSheet.create({
   profileText: {
     color: '#101308',
     fontSize: 17,
+    fontWeight: '900',
+  },
+  loginButton: {
+    height: 38,
+    paddingHorizontal: 16,
+    borderRadius: 19,
+    backgroundColor: '#C8FF3D',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loginButtonText: {
+    color: '#101308',
+    fontSize: 12,
     fontWeight: '900',
   },
   onlineDot: {

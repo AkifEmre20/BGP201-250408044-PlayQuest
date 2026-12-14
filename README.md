@@ -25,6 +25,37 @@ In the output, you'll find options to open the app in a
 
 You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
+## Firebase (bulut arka uç)
+
+Uygulama, Firebase Authentication (e-posta/şifre) ve Cloud Firestore kullanır.
+Yapılandırma `src/constants/firebase.ts` içindedir; `apiKey` değeri `.env`
+dosyasından okunur.
+
+Proje kökünde `.env.example` dosyasını `.env` olarak kopyalayıp Firebase
+Console'daki web uygulama `apiKey` değerini yaz:
+
+```bash
+cp .env.example .env
+```
+
+```dotenv
+EXPO_PUBLIC_FIREBASE_API_KEY=firebase_web_api_key
+```
+
+Firebase Console'da bir kez yapılması gerekenler:
+
+1. **Authentication → Sign-in method** → Email/Password sağlayıcısını etkinleştir.
+2. **Firestore Database** → veritabanını oluştur.
+3. **Firestore → Rules** sekmesine proje kökündeki `firestore.rules` dosyasının içeriğini yapıştırıp yayınla.
+
+Kullanılan koleksiyonlar:
+
+| Koleksiyon | Amaç |
+| --- | --- |
+| `reviews/{reviewId}` | Oyun yorumları (ekleme, listeleme, güncelleme, silme) |
+| `ratings/{uid}/games/{appId}` | Kullanıcının 10 üzerinden puanı |
+| `favorites/{uid}/games/{appId}` | Kullanıcının beğendiği oyunlar |
+
 ## Get a fresh project
 
 When you're ready, run:

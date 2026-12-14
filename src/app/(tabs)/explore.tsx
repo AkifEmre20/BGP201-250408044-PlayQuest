@@ -16,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { GameCover } from '@/components/game-cover';
 import { GENRE_FILTERS } from '@/constants/games';
 import { Icons } from '@/constants/icons';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset, MaxContentWidth, Spacing, WebTabBarInset } from '@/constants/theme';
 import { useGames } from '@/hooks/use-games';
 import type { PlayQuestGame } from '@/services/games';
 
@@ -210,6 +210,7 @@ const styles = StyleSheet.create({
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
     paddingHorizontal: Spacing.three,
+    paddingTop: WebTabBarInset,
   },
   title: {
     color: '#F7F8FC',

@@ -75,3 +75,6 @@ export const Spacing = {
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;
+
+/** Web'de sekmeler üstte yüzen bir çubuk olarak gösterilir; içerik bu kadar aşağıdan başlamalı. */
+export const WebTabBarInset = Platform.OS === 'web' ? 72 : 0;

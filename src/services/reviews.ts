@@ -1,13 +1,34 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  type DocumentData,
+  type QueryDocumentSnapshot,
+} from 'firebase/firestore';
+
+import { getUserDisplayName, type AuthUser } from '@/services/auth';
+import { db } from '@/services/firebase';
 
 /**
- * Yorum, puan ve beğeniler cihazda saklanır; uygulamanın bir sunucusu yok.
- * Anahtarlar tek bir JSON kaydında tutulur: { [appId]: ... }
+ * Yorum, puan ve beğeniler Firestore'da tutulur.
+ *
+ * Koleksiyonlar:
+ * - reviews/{reviewId}                 : { appId, uid, author, rating, comment, createdAt, updatedAt }
+ * - ratings/{uid}/games/{appId}        : { rating, updatedAt }
+ * - favorites/{uid}/games/{appId}      : { createdAt }
  */
 
-const REVIEWS_KEY = 'playquest:reviews';
-const RATINGS_KEY = 'playquest:ratings';
-const LIKES_KEY = 'playquest:likes';
+const REVIEWS_COLLECTION = 'reviews';
+const RATINGS_COLLECTION = 'ratings';
+const FAVORITES_COLLECTION = 'favorites';
 
 export const MIN_RATING = 1;
 export const MAX_RATING = 10;
@@ -16,43 +37,17 @@ export const MAX_COMMENT_LENGTH = 500;
 export type GameReview = {
   id: string;
   appId: number;
+  /** Yorumu yazan kullanıcının Firebase kimliği. */
+  uid: string;
   author: string;
   /** 10 üzerinden puan. */
   rating: number;
   comment: string;
   /** ISO tarih metni. */
   createdAt: string;
+  /** Düzenlendiyse ISO tarih metni. */
+  updatedAt: string | null;
 };
-
-export type GameActivity = {
-  reviews: GameReview[];
-  userRating: number | null;
-  isLiked: boolean;
-};
-
-type ReviewMap = Record<string, GameReview[]>;
-type RatingMap = Record<string, number>;
-
-async function readJson<T>(key: string): Promise<T | null> {
-  try {
-    const raw = await AsyncStorage.getItem(key);
-    if (!raw) {
-      return null;
-    }
-    const parsed: unknown = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? (parsed as T) : null;
-  } catch {
-    return null;
-  }
-}
-
-async function writeJson(key: string, value: unknown): Promise<void> {
-  try {
-    await AsyncStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Depolama başarısız olursa ekran verisi bu oturumla sınırlı kalır.
-  }
-}
 
 function isValidRating(value: unknown): value is number {
   return (
@@ -63,108 +58,139 @@ function isValidRating(value: unknown): value is number {
   );
 }
 
-function sanitizeReviews(value: unknown): GameReview[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-
-  return value.filter((item): item is GameReview => {
-    if (!item || typeof item !== 'object') {
-      return false;
-    }
-    const review = item as Partial<GameReview>;
-    return (
-      typeof review.id === 'string' &&
-      typeof review.appId === 'number' &&
-      typeof review.author === 'string' &&
-      typeof review.comment === 'string' &&
-      typeof review.createdAt === 'string' &&
-      isValidRating(review.rating)
-    );
-  });
-}
-
-function createId(): string {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-/** Bir oyunun yorumlarını, kullanıcı puanını ve beğeni durumunu birlikte okur. */
-export async function readGameActivity(appId: number): Promise<GameActivity> {
-  const [reviewMap, ratingMap, likedIds] = await Promise.all([
-    readJson<ReviewMap>(REVIEWS_KEY),
-    readJson<RatingMap>(RATINGS_KEY),
-    readJson<number[]>(LIKES_KEY),
-  ]);
-
-  const userRating = ratingMap?.[String(appId)];
-
-  return {
-    reviews: sanitizeReviews(reviewMap?.[String(appId)]),
-    userRating: isValidRating(userRating) ? userRating : null,
-    isLiked: Array.isArray(likedIds) && likedIds.includes(appId),
-  };
-}
-
-export type NewReview = {
-  appId: number;
-  author: string;
-  rating: number;
-  comment: string;
-};
-
-/** Yeni yorumu kaydeder ve oyunun güncel yorum listesini döndürür. */
-export async function addGameReview(input: NewReview): Promise<GameReview[]> {
-  if (!isValidRating(input.rating)) {
+function assertValidRating(value: number): void {
+  if (!isValidRating(value)) {
     throw new Error('Puan 1 ile 10 arasında olmalı.');
   }
+}
 
-  const comment = input.comment.trim().slice(0, MAX_COMMENT_LENGTH);
+function normalizeComment(value: string): string {
+  const comment = value.trim().slice(0, MAX_COMMENT_LENGTH);
   if (comment.length === 0) {
     throw new Error('Yorum boş olamaz.');
   }
-
-  const reviewMap = (await readJson<ReviewMap>(REVIEWS_KEY)) ?? {};
-  const key = String(input.appId);
-  const review: GameReview = {
-    id: createId(),
-    appId: input.appId,
-    author: input.author.trim() || 'Oyuncu',
-    rating: input.rating,
-    comment,
-    createdAt: new Date().toISOString(),
-  };
-
-  const reviews = [review, ...sanitizeReviews(reviewMap[key])];
-  await writeJson(REVIEWS_KEY, { ...reviewMap, [key]: reviews });
-
-  return reviews;
+  return comment;
 }
 
-/** Kullanıcının bu oyuna verdiği puanı kaydeder (veya kaldırır). */
-export async function saveUserRating(appId: number, rating: number | null): Promise<void> {
-  const ratingMap = (await readJson<RatingMap>(RATINGS_KEY)) ?? {};
-  const key = String(appId);
-
-  if (rating === null) {
-    delete ratingMap[key];
-  } else if (isValidRating(rating)) {
-    ratingMap[key] = rating;
-  } else {
-    throw new Error('Puan 1 ile 10 arasında olmalı.');
+function timestampToIso(value: unknown): string | null {
+  if (value && typeof value === 'object' && 'toDate' in value) {
+    const maybeTimestamp = value as { toDate?: unknown };
+    if (typeof maybeTimestamp.toDate === 'function') {
+      return (maybeTimestamp.toDate as () => Date)().toISOString();
+    }
   }
+  return typeof value === 'string' ? value : null;
+}
 
-  await writeJson(RATINGS_KEY, ratingMap);
+function mapReview(snapshot: QueryDocumentSnapshot<DocumentData>): GameReview {
+  const data = snapshot.data();
+  return {
+    id: snapshot.id,
+    appId: typeof data.appId === 'number' ? data.appId : 0,
+    uid: typeof data.uid === 'string' ? data.uid : '',
+    author: typeof data.author === 'string' ? data.author : 'Oyuncu',
+    rating: typeof data.rating === 'number' ? data.rating : 0,
+    comment: typeof data.comment === 'string' ? data.comment : '',
+    createdAt: timestampToIso(data.createdAt) ?? new Date().toISOString(),
+    updatedAt: timestampToIso(data.updatedAt),
+  };
+}
+
+function userGameDoc(collectionName: string, appId: number, uid: string) {
+  return doc(db, collectionName, uid, 'games', String(appId));
+}
+
+/** Bir oyunun tüm yorumlarını listeler (en yeni önce). */
+export async function listGameReviews(appId: number): Promise<GameReview[]> {
+  const snapshot = await getDocs(
+    query(collection(db, REVIEWS_COLLECTION), where('appId', '==', appId)),
+  );
+
+  return snapshot.docs
+    .map(mapReview)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+/** Yeni yorum ekler (Firestore create). */
+export async function createGameReview(input: {
+  appId: number;
+  user: AuthUser;
+  rating: number;
+  comment: string;
+}): Promise<void> {
+  assertValidRating(input.rating);
+  const comment = normalizeComment(input.comment);
+
+  await addDoc(collection(db, REVIEWS_COLLECTION), {
+    appId: input.appId,
+    uid: input.user.uid,
+    author: getUserDisplayName(input.user),
+    rating: input.rating,
+    comment,
+    createdAt: serverTimestamp(),
+    updatedAt: null,
+  });
+}
+
+/** Var olan yorumu günceller (Firestore update). */
+export async function updateGameReview(
+  reviewId: string,
+  input: { rating: number; comment: string },
+): Promise<void> {
+  assertValidRating(input.rating);
+  const comment = normalizeComment(input.comment);
+
+  await updateDoc(doc(db, REVIEWS_COLLECTION, reviewId), {
+    rating: input.rating,
+    comment,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+/** Yorumu siler (Firestore delete). */
+export async function deleteGameReview(reviewId: string): Promise<void> {
+  await deleteDoc(doc(db, REVIEWS_COLLECTION, reviewId));
+}
+
+/** Kullanıcının bu oyuna verdiği puanı okur. */
+export async function getUserRating(appId: number, uid: string): Promise<number | null> {
+  const snapshot = await getDoc(userGameDoc(RATINGS_COLLECTION, appId, uid));
+  if (!snapshot.exists()) {
+    return null;
+  }
+  const value = snapshot.data().rating;
+  return isValidRating(value) ? value : null;
+}
+
+/** Kullanıcının puanını kaydeder; varsa günceller (setDoc + merge). */
+export async function saveUserRating(appId: number, uid: string, rating: number): Promise<void> {
+  assertValidRating(rating);
+
+  await setDoc(
+    userGameDoc(RATINGS_COLLECTION, appId, uid),
+    { rating, updatedAt: serverTimestamp() },
+    { merge: true },
+  );
+}
+
+/** Kullanıcının bu oyunu beğenip beğenmediğini okur. */
+export async function getUserFavorite(appId: number, uid: string): Promise<boolean> {
+  const snapshot = await getDoc(userGameDoc(FAVORITES_COLLECTION, appId, uid));
+  return snapshot.exists();
 }
 
 /** Beğeni durumunu değiştirir ve yeni durumu döndürür. */
-export async function toggleGameLike(appId: number): Promise<boolean> {
-  const stored = await readJson<number[]>(LIKES_KEY);
-  const likedIds = Array.isArray(stored) ? stored.filter((id) => typeof id === 'number') : [];
-  const isLiked = likedIds.includes(appId);
-  const next = isLiked ? likedIds.filter((id) => id !== appId) : [...likedIds, appId];
+export async function toggleUserFavorite(appId: number, uid: string): Promise<boolean> {
+  const reference = userGameDoc(FAVORITES_COLLECTION, appId, uid);
+  const snapshot = await getDoc(reference);
 
-  await writeJson(LIKES_KEY, next);
-  return !isLiked;
+  if (snapshot.exists()) {
+    await deleteDoc(reference);
+    return false;
+  }
+
+  await setDoc(reference, { createdAt: serverTimestamp() });
+  return true;
 }
 
 /** Yorumların ortalama puanı; yorum yoksa null. */

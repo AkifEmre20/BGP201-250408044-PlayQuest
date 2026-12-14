@@ -14,12 +14,19 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GameCover } from '@/components/game-cover';
 import { Icons } from '@/constants/icons';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { HOME_HREF } from '@/constants/routes';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useAuth } from '@/hooks/use-auth';
 import { useGameActivity } from '@/hooks/use-game-activity';
 import { useGames } from '@/hooks/use-games';
+import { getUserDisplayName } from '@/services/auth';
 import { findSimilarGames } from '@/services/games';
-import { MAX_COMMENT_LENGTH, MAX_RATING, MIN_RATING } from '@/services/reviews';
+import {
+  MAX_COMMENT_LENGTH,
+  MAX_RATING,
+  MIN_RATING,
+  type GameReview,
+} from '@/services/reviews';
 
 const RATING_VALUES = Array.from(
   { length: MAX_RATING - MIN_RATING + 1 },
@@ -31,43 +38,113 @@ export default function GameDetailScreen() {
   const appId = Number(params.appId);
   const { games, status } = useGames();
   const game = games.find((item) => item.appId === appId);
+  const { user } = useAuth();
 
   const {
     reviews,
     userRating,
     isLiked,
+    isLoading,
+    error: loadError,
     averageRating,
     rateGame,
     likeGame,
     submitReview,
+    editReview,
+    removeReview,
+    reload,
   } = useGameActivity(Number.isFinite(appId) ? appId : -1);
 
   const [commentText, setCommentText] = useState('');
+  const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const similarGames = game ? findSimilarGames(games, game, 2) : [];
 
+  function goToAuth() {
+    router.push('/auth');
+  }
+
+  async function handleLike() {
+    if (!user) {
+      goToAuth();
+      return;
+    }
+    try {
+      await likeGame();
+    } catch {
+      setFormError('Beğeni kaydedilemedi. İnternetini kontrol et.');
+    }
+  }
+
+  async function handleRate(value: number) {
+    if (!user) {
+      goToAuth();
+      return;
+    }
+    try {
+      await rateGame(value);
+    } catch {
+      setFormError('Puan kaydedilemedi. İnternetini kontrol et.');
+    }
+  }
+
+  function startEditing(review: GameReview) {
+    setEditingReviewId(review.id);
+    setCommentText(review.comment);
+    setFormError(null);
+    void rateGame(review.rating).catch(() => {
+      // Puan ayrıca kaydedilemezse yorum güncellemesi yine de yapılabilir.
+    });
+  }
+
+  function cancelEditing() {
+    setEditingReviewId(null);
+    setCommentText('');
+    setFormError(null);
+  }
+
   async function handleSubmit() {
-    if (!game) {
+    if (!game || !user) {
       return;
     }
     if (userRating === null) {
-      setErrorMessage('Yorum yapmadan önce 1-10 arası bir puan ver.');
+      setFormError('Yorum yapmadan önce 1-10 arası bir puan ver.');
       return;
     }
     if (commentText.trim().length === 0) {
-      setErrorMessage('Yorum alanı boş olamaz.');
+      setFormError('Yorum alanı boş olamaz.');
       return;
     }
 
     setIsSubmitting(true);
     try {
-      await submitReview({ author: 'Oyuncu', rating: userRating, comment: commentText });
+      if (editingReviewId) {
+        await editReview(editingReviewId, { rating: userRating, comment: commentText });
+      } else {
+        await submitReview({ rating: userRating, comment: commentText });
+      }
       setCommentText('');
-      setErrorMessage(null);
+      setEditingReviewId(null);
+      setFormError(null);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Yorum kaydedilemedi.');
+      setFormError(error instanceof Error ? error.message : 'Yorum kaydedilemedi.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleDeleteReview(reviewId: string) {
+    setIsSubmitting(true);
+    try {
+      await removeReview(reviewId);
+      if (editingReviewId === reviewId) {
+        cancelEditing();
+      }
+      setFormError(null);
+    } catch {
+      setFormError('Yorum silinemedi. İnternetini kontrol et.');
     } finally {
       setIsSubmitting(false);
     }
@@ -96,7 +173,7 @@ export default function GameDetailScreen() {
               Oyun Detayı
             </Text>
             <Pressable
-              onPress={likeGame}
+              onPress={handleLike}
               style={({ pressed }) => [
                 styles.likeButton,
                 isLiked && styles.likeButtonActive,
@@ -166,7 +243,7 @@ export default function GameDetailScreen() {
                     return (
                       <Pressable
                         key={value}
-                        onPress={() => rateGame(value)}
+                        onPress={() => handleRate(value)}
                         style={({ pressed }) => [
                           styles.ratingChip,
                           isActive && styles.ratingChipActive,
@@ -180,9 +257,11 @@ export default function GameDetailScreen() {
                   })}
                 </View>
                 <Text style={styles.ratingSummary}>
-                  {userRating === null
-                    ? 'Henüz puan vermedin.'
-                    : `Senin puanın: ${userRating}/10`}
+                  {!user
+                    ? 'Puan vermek için giriş yap.'
+                    : userRating === null
+                      ? 'Henüz puan vermedin.'
+                      : `Senin puanın: ${userRating}/10`}
                 </Text>
               </View>
 
@@ -194,49 +273,131 @@ export default function GameDetailScreen() {
                   ) : null}
                 </View>
 
-                <View style={styles.commentBox}>
-                  <TextInput
-                    value={commentText}
-                    onChangeText={setCommentText}
-                    placeholder="Bu oyun hakkında ne düşünüyorsun?"
-                    placeholderTextColor="#777C91"
-                    multiline
-                    maxLength={MAX_COMMENT_LENGTH}
-                    style={styles.commentInput}
-                  />
-                  {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
-                  <Pressable
-                    onPress={handleSubmit}
-                    disabled={isSubmitting}
-                    style={({ pressed }) => [
-                      styles.submitButton,
-                      isSubmitting && styles.submitButtonDisabled,
-                      pressed && styles.pressed,
-                    ]}>
-                    <Text style={styles.submitText}>
-                      {isSubmitting ? 'Gönderiliyor...' : 'Yorumu Gönder'}
+                {user ? (
+                  <View style={styles.commentBox}>
+                    {editingReviewId ? (
+                      <Text style={styles.editingText}>Yorumunu düzenliyorsun.</Text>
+                    ) : null}
+                    <TextInput
+                      value={commentText}
+                      onChangeText={setCommentText}
+                      placeholder={`${getUserDisplayName(user)} olarak yorum yaz...`}
+                      placeholderTextColor="#777C91"
+                      multiline
+                      maxLength={MAX_COMMENT_LENGTH}
+                      style={styles.commentInput}
+                    />
+                    {formError ? <Text style={styles.errorText}>{formError}</Text> : null}
+                    <View style={styles.formActions}>
+                      <Pressable
+                        onPress={handleSubmit}
+                        disabled={isSubmitting}
+                        style={({ pressed }) => [
+                          styles.submitButton,
+                          isSubmitting && styles.submitButtonDisabled,
+                          pressed && styles.pressed,
+                        ]}>
+                        <Text style={styles.submitText}>
+                          {isSubmitting
+                            ? 'Kaydediliyor...'
+                            : editingReviewId
+                              ? 'Yorumu Güncelle'
+                              : 'Yorumu Gönder'}
+                        </Text>
+                      </Pressable>
+                      {editingReviewId ? (
+                        <Pressable
+                          onPress={cancelEditing}
+                          disabled={isSubmitting}
+                          style={({ pressed }) => [styles.cancelButton, pressed && styles.pressed]}>
+                          <Text style={styles.cancelText}>Vazgeç</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  </View>
+                ) : (
+                  <View style={styles.loginPrompt}>
+                    <Text style={styles.loginPromptText}>
+                      Yorum yapmak ve puan vermek için giriş yapmalısın.
                     </Text>
-                  </Pressable>
-                </View>
+                    <Pressable
+                      onPress={goToAuth}
+                      style={({ pressed }) => [
+                        styles.loginPromptButton,
+                        pressed && styles.pressed,
+                      ]}>
+                      <Text style={styles.loginPromptButtonText}>Giriş Yap / Kayıt Ol</Text>
+                    </Pressable>
+                  </View>
+                )}
 
-                {reviews.length === 0 ? (
+                {isLoading && reviews.length === 0 ? (
+                  <View style={styles.emptyCard}>
+                    <ActivityIndicator color="#C8FF3D" />
+                    <Text style={styles.emptyText}>Yorumlar yükleniyor...</Text>
+                  </View>
+                ) : loadError ? (
+                  <View style={styles.emptyCard}>
+                    <Text style={styles.errorText}>{loadError}</Text>
+                    <Pressable
+                      onPress={reload}
+                      style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}>
+                      <Text style={styles.retryText}>Tekrar Dene</Text>
+                    </Pressable>
+                  </View>
+                ) : reviews.length === 0 ? (
                   <View style={styles.emptyCard}>
                     <Text style={styles.emptyText}>Henüz yorum yok. İlk yorumu sen yaz!</Text>
                   </View>
                 ) : (
-                  reviews.map((review) => (
-                    <View key={review.id} style={styles.reviewCard}>
-                      <View style={styles.reviewHeader}>
-                        <Text style={styles.reviewAuthor}>{review.author}</Text>
-                        <View style={styles.reviewRating}>
-                          <SymbolView name={Icons.star} tintColor="#C8FF3D" size={10} />
-                          <Text style={styles.reviewRatingText}>{review.rating}/10</Text>
+                  reviews.map((review) => {
+                    const isOwnReview = user !== null && review.uid === user.uid;
+                    return (
+                      <View key={review.id} style={styles.reviewCard}>
+                        <View style={styles.reviewHeader}>
+                          <Text style={styles.reviewAuthor}>
+                            {review.author}
+                            {isOwnReview ? ' (sen)' : ''}
+                          </Text>
+                          <View style={styles.reviewRating}>
+                            <SymbolView name={Icons.star} tintColor="#C8FF3D" size={10} />
+                            <Text style={styles.reviewRatingText}>{review.rating}/10</Text>
+                          </View>
+                        </View>
+                        <Text style={styles.reviewComment}>{review.comment}</Text>
+                        <View style={styles.reviewFooter}>
+                          <Text style={styles.reviewDate}>
+                            {formatDate(review.createdAt)}
+                            {review.updatedAt ? ' · düzenlendi' : ''}
+                          </Text>
+                          {isOwnReview ? (
+                            <View style={styles.reviewActions}>
+                              <Pressable
+                                onPress={() => startEditing(review)}
+                                disabled={isSubmitting}
+                                style={({ pressed }) => [
+                                  styles.reviewActionButton,
+                                  pressed && styles.pressed,
+                                ]}>
+                                <Text style={styles.reviewActionText}>Düzenle</Text>
+                              </Pressable>
+                              <Pressable
+                                onPress={() => handleDeleteReview(review.id)}
+                                disabled={isSubmitting}
+                                style={({ pressed }) => [
+                                  styles.reviewActionButton,
+                                  pressed && styles.pressed,
+                                ]}>
+                                <Text style={[styles.reviewActionText, styles.reviewActionDanger]}>
+                                  Sil
+                                </Text>
+                              </Pressable>
+                            </View>
+                          ) : null}
                         </View>
                       </View>
-                      <Text style={styles.reviewComment}>{review.comment}</Text>
-                      <Text style={styles.reviewDate}>{formatDate(review.createdAt)}</Text>
-                    </View>
-                  ))
+                    );
+                  })
                 )}
               </View>
 
@@ -507,6 +668,12 @@ const styles = StyleSheet.create({
     padding: 12,
     marginTop: 12,
   },
+  editingText: {
+    color: '#C8FF3D',
+    fontSize: 11,
+    fontWeight: '800',
+    marginBottom: 8,
+  },
   commentInput: {
     minHeight: 74,
     color: '#F7F8FC',
@@ -517,6 +684,13 @@ const styles = StyleSheet.create({
     color: '#FF6B81',
     fontSize: 11,
     marginTop: 8,
+    lineHeight: 16,
+  },
+  formActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 10,
   },
   submitButton: {
     alignSelf: 'flex-start',
@@ -526,12 +700,54 @@ const styles = StyleSheet.create({
     backgroundColor: '#C8FF3D',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 10,
   },
   submitButtonDisabled: {
     opacity: 0.6,
   },
   submitText: {
+    color: '#101308',
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  cancelButton: {
+    height: 38,
+    paddingHorizontal: 16,
+    borderRadius: 19,
+    backgroundColor: '#171923',
+    borderWidth: 1,
+    borderColor: '#262836',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancelText: {
+    color: '#A8AABD',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  loginPrompt: {
+    borderRadius: 16,
+    backgroundColor: '#141620',
+    borderWidth: 1,
+    borderColor: '#262836',
+    padding: 16,
+    marginTop: 12,
+    alignItems: 'center',
+    gap: 12,
+  },
+  loginPromptText: {
+    color: '#A8AABD',
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  loginPromptButton: {
+    height: 38,
+    paddingHorizontal: 18,
+    borderRadius: 19,
+    backgroundColor: '#C8FF3D',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loginPromptButtonText: {
     color: '#101308',
     fontSize: 12,
     fontWeight: '900',
@@ -543,11 +759,25 @@ const styles = StyleSheet.create({
     borderColor: '#262836',
     padding: 18,
     alignItems: 'center',
+    gap: 8,
     marginTop: 12,
   },
   emptyText: {
     color: '#777C91',
     fontSize: 12,
+  },
+  retryButton: {
+    height: 34,
+    paddingHorizontal: 16,
+    borderRadius: 17,
+    backgroundColor: '#C8FF3D',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  retryText: {
+    color: '#101308',
+    fontSize: 11,
+    fontWeight: '900',
   },
   reviewCard: {
     borderRadius: 16,
@@ -583,10 +813,40 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     marginTop: 6,
   },
+  reviewFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 8,
+    gap: 8,
+  },
   reviewDate: {
     color: '#5C6074',
     fontSize: 10,
-    marginTop: 8,
+    flexShrink: 1,
+  },
+  reviewActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  reviewActionButton: {
+    height: 26,
+    paddingHorizontal: 10,
+    borderRadius: 13,
+    backgroundColor: '#171923',
+    borderWidth: 1,
+    borderColor: '#262836',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reviewActionText: {
+    color: '#C8FF3D',
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  reviewActionDanger: {
+    color: '#FF6B81',
   },
   similarCard: {
     flexDirection: 'row',

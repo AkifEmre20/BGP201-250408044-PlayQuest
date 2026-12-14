@@ -15,6 +15,7 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#090A10' } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="game/[appId]" />
+        <Stack.Screen name="auth" />
       </Stack>
     </ThemeProvider>
   );
