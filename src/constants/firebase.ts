@@ -7,9 +7,9 @@
  */
 export const FIREBASE_CONFIG = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY ?? '',
-  authDomain: 'playquest-ecfe4.firebaseapp.com',
-  projectId: 'playquest-ecfe4',
-  storageBucket: 'playquest-ecfe4.firebasestorage.app',
-  messagingSenderId: '22931661256',
-  appId: '1:22931661256:web:5e5478f463e878c94e20fd',
+  authDomain: 'playquest-85e18.firebaseapp.com',
+  projectId: 'playquest-85e18',
+  storageBucket: 'playquest-85e18.firebasestorage.app',
+  messagingSenderId: '757969439071',
+  appId: '1:757969439071:android:c5b21a53480865609e8eea',
 } as const;

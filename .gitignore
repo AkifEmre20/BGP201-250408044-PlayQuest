@@ -34,6 +34,9 @@ yarn-error.*
 .env
 .env*.local
 
+# native Firebase config (Android uygulaması Firebase'e bağlanırken kullanılır)
+google-services.json
+
 # typescript
 *.tsbuildinfo
 
