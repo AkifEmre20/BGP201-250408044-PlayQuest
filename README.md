@@ -52,9 +52,14 @@ Kullanılan koleksiyonlar:
 
 | Koleksiyon | Amaç |
 | --- | --- |
-| `reviews/{reviewId}` | Oyun yorumları (ekleme, listeleme, güncelleme, silme) |
+| `profiles/{uid}` | Kullanıcı profili (`displayName`, `createdAt`) |
+| `reviews/{reviewId}` | Oyun yorumları (ekleme, listeleme, güncelleme, silme) ve beğeni/beğenmeme sayaçları |
+| `reviewVotes/{uid}/votes/{reviewId}` | Kullanıcının yorumlara verdiği beğeni/beğenmeme oyu |
 | `ratings/{uid}/games/{appId}` | Kullanıcının 10 üzerinden puanı |
+| `ratingEvents/{uid}_{appId}` | Haftanın oyununu belirlemek için haftalık puan kayıtları |
 | `favorites/{uid}/games/{appId}` | Kullanıcının beğendiği oyunlar |
+| `follows/{uid}/following/{targetUid}` | Kullanıcının takip ettiği kişiler |
+| `followers/{uid}/followers/{followerUid}` | Kullanıcıyı takip eden kişiler |
 
 ## Get a fresh project
 

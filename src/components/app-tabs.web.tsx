@@ -28,6 +28,9 @@ export default function AppTabs() {
           <TabTrigger name="explore" href="/explore" asChild>
             <TabButton>Keşfet</TabButton>
           </TabTrigger>
+          <TabTrigger name="favorites" href="/favorites" asChild>
+            <TabButton>Favoriler</TabButton>
+          </TabTrigger>
         </CustomTabList>
       </TabList>
     </Tabs>

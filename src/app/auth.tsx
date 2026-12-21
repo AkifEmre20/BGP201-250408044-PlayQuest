@@ -127,6 +127,14 @@ export default function AuthScreen() {
                 {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
 
                 <Pressable
+                  onPress={() =>
+                    router.push({ pathname: '/profile/[uid]', params: { uid: user.uid } })
+                  }
+                  style={({ pressed }) => [styles.profileButton, pressed && styles.pressed]}>
+                  <Text style={styles.profileButtonText}>Profilimi Gör</Text>
+                </Pressable>
+
+                <Pressable
                   onPress={handleSignOut}
                   disabled={isSubmitting}
                   style={({ pressed }) => [
@@ -446,6 +454,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 20,
+  },
+  profileButton: {
+    height: 44,
+    paddingHorizontal: 28,
+    borderRadius: 22,
+    backgroundColor: '#C8FF3D',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 20,
+    alignSelf: 'stretch',
+  },
+  profileButtonText: {
+    color: '#101308',
+    fontSize: 13,
+    fontWeight: '900',
   },
   signOutText: {
     color: '#1A0A0E',

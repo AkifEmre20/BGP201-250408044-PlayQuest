@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
   },
   gameImage: {
     width: '100%',
-    height: 210,
+    aspectRatio: 2 / 3,
     borderRadius: 18,
     backgroundColor: '#171923',
   },

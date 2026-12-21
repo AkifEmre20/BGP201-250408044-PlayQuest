@@ -16,4 +16,8 @@ export const Icons = {
   heartFilled: { ios: 'heart.fill', android: 'favorite', web: 'favorite' },
   home: { ios: 'house.fill', android: 'home', web: 'home' },
   close: { ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' },
+  like: { ios: 'hand.thumbsup', android: 'thumb_up_off_alt', web: 'thumb_up_off_alt' },
+  likeFilled: { ios: 'hand.thumbsup.fill', android: 'thumb_up', web: 'thumb_up' },
+  dislike: { ios: 'hand.thumbsdown', android: 'thumb_down_off_alt', web: 'thumb_down_off_alt' },
+  dislikeFilled: { ios: 'hand.thumbsdown.fill', android: 'thumb_down', web: 'thumb_down' },
 } satisfies Record<string, SymbolName>;

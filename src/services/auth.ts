@@ -1,4 +1,3 @@
-import { Platform } from 'react-native';
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
@@ -7,8 +6,10 @@ import {
   updateProfile,
   type User,
 } from 'firebase/auth';
+import { Platform } from 'react-native';
 
 import { auth } from '@/services/firebase';
+import { ensureUserProfile } from '@/services/profiles';
 
 export type AuthUser = {
   uid: string;
@@ -49,7 +50,14 @@ function ensureAuthListener(): void {
 
   isListening = true;
   onAuthStateChanged(auth, (user) => {
-    setAuthState({ user: user ? toAuthUser(user) : null, isReady: true });
+    const nextUser = user ? toAuthUser(user) : null;
+    setAuthState({ user: nextUser, isReady: true });
+
+    if (nextUser) {
+      void ensureUserProfile(nextUser.uid, getUserDisplayName(nextUser)).catch(() => {
+        // Profil dokümanı oluşturulamazsa oturum yine de çalışmaya devam eder.
+      });
+    }
   });
 }
 
@@ -95,11 +103,21 @@ export async function registerWithEmail(input: {
     displayName: displayName || credential.user.displayName,
   };
   setAuthState({ user, isReady: true });
+
+  await ensureUserProfile(user.uid, getUserDisplayName(user)).catch(() => {
+    // Profil oluşturulamazsa kayıt yine de tamamlanmış sayılır.
+  });
+
   return user;
 }
 
 export async function signInWithEmail(email: string, password: string): Promise<void> {
-  await signInWithEmailAndPassword(auth, email.trim(), password);
+  const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+  const user = toAuthUser(credential.user);
+
+  await ensureUserProfile(user.uid, getUserDisplayName(user)).catch(() => {
+    // Profil oluşturulamazsa giriş yine de tamamlanmış sayılır.
+  });
 }
 
 export async function signOutCurrentUser(): Promise<void> {

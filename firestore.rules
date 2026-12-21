@@ -6,20 +6,54 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isValidRating(value) {
+      return value is int && value >= 1 && value <= 10;
+    }
+
     function isValidReview(data) {
       return data.uid is string
         && data.author is string
         && data.appId is int
-        && data.rating is int
-        && data.rating >= 1
-        && data.rating <= 10
+        && isValidRating(data.rating)
         && data.comment is string
         && data.comment.size() > 0
         && data.comment.size() <= 500;
     }
 
+    // Beğeni/beğenmeme sayaçları yalnızca ±1 değişebilir, diğer alanlar aynı kalır.
+    function isValidVoteCounterUpdate() {
+      let likeBefore = resource.data.get('likeCount', 0);
+      let dislikeBefore = resource.data.get('dislikeCount', 0);
+      let likeAfter = request.resource.data.get('likeCount', 0);
+      let dislikeAfter = request.resource.data.get('dislikeCount', 0);
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'likeCount',
+          'dislikeCount'
+        ])
+        && likeAfter >= 0
+        && likeAfter >= likeBefore - 1
+        && likeAfter <= likeBefore + 1
+        && dislikeAfter >= 0
+        && dislikeAfter >= dislikeBefore - 1
+        && dislikeAfter <= dislikeBefore + 1;
+    }
+
+    // Profiller: herkes okuyabilir, sadece sahibi yazabilir.
+    match /profiles/{uid} {
+      allow read: if true;
+
+      allow create, update: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 40;
+
+      allow delete: if isSignedIn() && request.auth.uid == uid;
+    }
+
     // Yorumlar: herkes okuyabilir, sadece giriş yapanlar yazabilir.
     // Güncelleme ve silme yalnızca yorumun sahibi tarafından yapılabilir.
+    // Diğer kullanıcılar yalnızca beğeni/beğenmeme sayaçlarını değiştirebilir.
     match /reviews/{reviewId} {
       allow read: if true;
 
@@ -28,30 +62,77 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid;
 
       allow update: if isSignedIn()
-        && resource.data.uid == request.auth.uid
-        && request.resource.data.uid == resource.data.uid
-        && request.resource.data.appId == resource.data.appId
-        && isValidReview(request.resource.data);
+        && ((resource.data.uid == request.auth.uid
+            && request.resource.data.uid == resource.data.uid
+            && request.resource.data.appId == resource.data.appId
+            && isValidReview(request.resource.data))
+          || isValidVoteCounterUpdate());
 
       allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
     }
 
-    // Kullanıcının kendi puanları.
+    // Yorum oyları: kullanıcı yalnızca kendi oylarını okuyup yazabilir.
+    match /reviewVotes/{uid}/votes/{reviewId} {
+      allow read, write: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Puanlar: profillerde göründüğü için herkes okuyabilir, yazma sadece sahibi.
     match /ratings/{uid}/games/{appId} {
-      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow read: if true;
 
       allow create, update: if isSignedIn()
         && request.auth.uid == uid
-        && request.resource.data.rating is int
-        && request.resource.data.rating >= 1
-        && request.resource.data.rating <= 10;
+        && isValidRating(request.resource.data.rating);
 
       allow delete: if isSignedIn() && request.auth.uid == uid;
     }
 
-    // Kullanıcının kendi beğendikleri.
+    // Haftalık puan olayları: haftanın oyununu hesaplamak için herkes okuyabilir.
+    match /ratingEvents/{eventId} {
+      allow read: if true;
+
+      allow create, update: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.appId is int
+        && request.resource.data.appId > 0
+        && isValidRating(request.resource.data.rating);
+
+      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Beğeniler: profillerde göründüğü için herkes okuyabilir, yazma sadece sahibi.
     match /favorites/{uid}/games/{appId} {
-      allow read, write: if isSignedIn() && request.auth.uid == uid;
+      allow read: if true;
+
+      allow write: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Takip: kullanıcı yalnızca kendi takip listesine yazabilir, herkes okuyabilir.
+    match /follows/{followerUid}/following/{targetUid} {
+      allow read: if true;
+
+      allow create, update: if isSignedIn()
+        && request.auth.uid == followerUid
+        && followerUid != targetUid
+        && request.resource.data.uid == targetUid;
+
+      allow delete: if isSignedIn()
+        && request.auth.uid == followerUid
+        && followerUid != targetUid;
+    }
+
+    // Takipçi listesi: kullanıcı yalnızca kendi takipçi listesine yazabilir.
+    match /followers/{targetUid}/followers/{followerUid} {
+      allow read: if true;
+
+      allow create, update: if isSignedIn()
+        && request.auth.uid == followerUid
+        && followerUid != targetUid
+        && request.resource.data.uid == followerUid;
+
+      allow delete: if isSignedIn()
+        && request.auth.uid == followerUid
+        && followerUid != targetUid;
     }
   }
 }

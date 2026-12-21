@@ -9,14 +9,19 @@ import {
   getUserFavorite,
   getUserRating,
   listGameReviews,
+  listUserVotes,
   saveUserRating,
   toggleUserFavorite,
   updateGameReview,
+  voteReview as voteReviewRequest,
   type GameReview,
+  type ReviewVote,
 } from '@/services/reviews';
 
 export type UseGameActivityResult = {
   reviews: GameReview[];
+  /** Giriş yapan kullanıcının yorumlara verdiği oylar: reviewId → like/dislike. */
+  votes: Record<string, ReviewVote>;
   userRating: number | null;
   isLiked: boolean;
   isLoading: boolean;
@@ -27,6 +32,7 @@ export type UseGameActivityResult = {
   submitReview: (input: { rating: number; comment: string }) => Promise<void>;
   editReview: (reviewId: string, input: { rating: number; comment: string }) => Promise<void>;
   removeReview: (reviewId: string) => Promise<void>;
+  voteReview: (reviewId: string, value: ReviewVote) => Promise<void>;
   reload: () => Promise<void>;
 };
 
@@ -36,6 +42,7 @@ export function useGameActivity(appId: number): UseGameActivityResult {
   const uid = user?.uid ?? null;
 
   const [reviews, setReviews] = useState<GameReview[]>([]);
+  const [votes, setVotes] = useState<Record<string, ReviewVote>>({});
   const [userRating, setUserRating] = useState<number | null>(null);
   const [isLiked, setIsLiked] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -64,13 +71,15 @@ export function useGameActivity(appId: number): UseGameActivityResult {
 
       if (uid) {
         try {
-          const [rating, favorite] = await Promise.all([
+          const [rating, favorite, userVotes] = await Promise.all([
             getUserRating(appId, uid),
             getUserFavorite(appId, uid),
+            listUserVotes(uid),
           ]);
           if (isActive) {
             setUserRating(rating);
             setIsLiked(favorite);
+            setVotes(userVotes);
           }
         } catch {
           // Kullanıcıya özel veriler okunamazsa ekran yine de çalışır.
@@ -78,6 +87,7 @@ export function useGameActivity(appId: number): UseGameActivityResult {
       } else if (isActive) {
         setUserRating(null);
         setIsLiked(false);
+        setVotes({});
       }
 
       if (isActive) {
@@ -144,6 +154,52 @@ export function useGameActivity(appId: number): UseGameActivityResult {
     [loadReviews, requireUser],
   );
 
+  const voteReview = useCallback(
+    async (reviewId: string, value: ReviewVote) => {
+      const currentUser = requireUser();
+      const previousVote = votes[reviewId];
+      const nextVote: ReviewVote | null = previousVote === value ? null : value;
+
+      await voteReviewRequest(reviewId, currentUser.uid, value);
+
+      setVotes((previous) => {
+        const copy = { ...previous };
+        if (nextVote) {
+          copy[reviewId] = nextVote;
+        } else {
+          delete copy[reviewId];
+        }
+        return copy;
+      });
+
+      setReviews((previous) =>
+        previous.map((review) => {
+          if (review.id !== reviewId) {
+            return review;
+          }
+          let likeCount = review.likeCount;
+          let dislikeCount = review.dislikeCount;
+          if (previousVote === 'like') {
+            likeCount -= 1;
+          } else if (previousVote === 'dislike') {
+            dislikeCount -= 1;
+          }
+          if (nextVote === 'like') {
+            likeCount += 1;
+          } else if (nextVote === 'dislike') {
+            dislikeCount += 1;
+          }
+          return {
+            ...review,
+            likeCount: Math.max(likeCount, 0),
+            dislikeCount: Math.max(dislikeCount, 0),
+          };
+        }),
+      );
+    },
+    [requireUser, votes],
+  );
+
   const reload = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -158,6 +214,7 @@ export function useGameActivity(appId: number): UseGameActivityResult {
 
   return {
     reviews,
+    votes,
     userRating,
     isLiked,
     isLoading,
@@ -168,6 +225,7 @@ export function useGameActivity(appId: number): UseGameActivityResult {
     submitReview,
     editReview,
     removeReview,
+    voteReview,
     reload,
   };
 }

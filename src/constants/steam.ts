@@ -8,7 +8,12 @@ export const STEAM_APP_DETAILS_FIELDS = 'basic,genres,release_date,developers,me
  */
 export const STEAM_PROXY_PATH = '/api/steam';
 
-/** Dikey (poster) kutu görseli — kartlarda yatay kapaktan daha iyi durur. */
+/** Dikey (poster) kutu görseli — 600x900, büyük kartlarda da net kalır. */
 export function steamPosterUrl(appId: number): string {
-  return `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/library_600x900.jpg`;
+  return `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/library_600x900_2x.jpg`;
+}
+
+/** Geniş (yatay) kahraman görseli — Steam kütüphane afişi, yazısız geniş sanat. */
+export function steamHeroUrl(appId: number): string {
+  return `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/library_hero.jpg`;
 }

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -9,6 +9,7 @@ import {
   Text,
   TextInput,
   View,
+  type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -26,6 +27,7 @@ import {
   MAX_RATING,
   MIN_RATING,
   type GameReview,
+  type ReviewVote,
 } from '@/services/reviews';
 
 const RATING_VALUES = Array.from(
@@ -34,7 +36,7 @@ const RATING_VALUES = Array.from(
 );
 
 export default function GameDetailScreen() {
-  const params = useLocalSearchParams<{ appId: string }>();
+  const params = useLocalSearchParams<{ appId: string; focus?: string; reviewId?: string }>();
   const appId = Number(params.appId);
   const { games, status } = useGames();
   const game = games.find((item) => item.appId === appId);
@@ -42,6 +44,7 @@ export default function GameDetailScreen() {
 
   const {
     reviews,
+    votes,
     userRating,
     isLiked,
     isLoading,
@@ -52,6 +55,7 @@ export default function GameDetailScreen() {
     submitReview,
     editReview,
     removeReview,
+    voteReview,
     reload,
   } = useGameActivity(Number.isFinite(appId) ? appId : -1);
 
@@ -60,7 +64,36 @@ export default function GameDetailScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
+  const reviewOffsets = useRef<Record<string, number>>({});
+  const appliedScrollKey = useRef<string | null>(null);
+  const [reviewsSectionY, setReviewsSectionY] = useState<number | null>(null);
+
   const similarGames = game ? findSimilarGames(games, game, 2) : [];
+
+  /**
+   * Profilden bir yoruma tıklanınca oyun sayfası `focus=reviews` parametresiyle açılır;
+   * sayfa yorumlar bölümüne (varsa ilgili yoruma) kaydırılır.
+   */
+  const scrollKey = params.focus === 'reviews' ? `${appId}:${params.reviewId ?? ''}` : null;
+
+  useEffect(() => {
+    if (!scrollKey || isLoading || reviewsSectionY === null) {
+      return;
+    }
+    if (appliedScrollKey.current === scrollKey) {
+      return;
+    }
+    appliedScrollKey.current = scrollKey;
+
+    const timer = setTimeout(() => {
+      const reviewOffset = params.reviewId ? reviewOffsets.current[params.reviewId] : undefined;
+      const targetY = reviewsSectionY + (reviewOffset ?? 0);
+      scrollViewRef.current?.scrollTo({ y: Math.max(targetY - 12, 0), animated: true });
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [scrollKey, isLoading, reviewsSectionY, params.reviewId]);
 
   function goToAuth() {
     router.push('/auth');
@@ -135,6 +168,18 @@ export default function GameDetailScreen() {
     }
   }
 
+  async function handleVote(reviewId: string, value: ReviewVote) {
+    if (!user) {
+      goToAuth();
+      return;
+    }
+    try {
+      await voteReview(reviewId, value);
+    } catch {
+      setFormError('Oy kaydedilemedi. İnternetini kontrol et.');
+    }
+  }
+
   async function handleDeleteReview(reviewId: string) {
     setIsSubmitting(true);
     try {
@@ -154,6 +199,7 @@ export default function GameDetailScreen() {
     <View style={styles.screen}>
       <SafeAreaView edges={['top']} style={styles.safeArea}>
         <ScrollView
+          ref={scrollViewRef}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}>
@@ -265,7 +311,9 @@ export default function GameDetailScreen() {
                 </Text>
               </View>
 
-              <View style={styles.section}>
+              <View
+                style={styles.section}
+                onLayout={(event) => setReviewsSectionY(event.nativeEvent.layout.y)}>
                 <View style={styles.sectionHeaderRow}>
                   <Text style={styles.sectionTitle}>Yorumlar</Text>
                   {averageRating !== null ? (
@@ -353,18 +401,90 @@ export default function GameDetailScreen() {
                   reviews.map((review) => {
                     const isOwnReview = user !== null && review.uid === user.uid;
                     return (
-                      <View key={review.id} style={styles.reviewCard}>
+                      <View
+                        key={review.id}
+                        onLayout={(event) => {
+                          reviewOffsets.current[review.id] = event.nativeEvent.layout.y;
+                        }}
+                        style={[
+                          styles.reviewCard,
+                          params.reviewId === review.id && styles.reviewCardFocused,
+                        ]}>
                         <View style={styles.reviewHeader}>
-                          <Text style={styles.reviewAuthor}>
-                            {review.author}
-                            {isOwnReview ? ' (sen)' : ''}
-                          </Text>
+                          <Pressable
+                            accessibilityLabel={`${review.author} profilini aç`}
+                            onPress={() =>
+                              router.push({
+                                pathname: '/profile/[uid]',
+                                params: { uid: review.uid },
+                              })
+                            }
+                            style={({ pressed }) => [
+                              styles.reviewAuthorButton,
+                              pressed && styles.pressed,
+                            ]}>
+                            <Text numberOfLines={1} style={styles.reviewAuthor}>
+                              {review.author}
+                              {isOwnReview ? ' (sen)' : ''}
+                            </Text>
+                            <Text style={styles.reviewAuthorArrow}>›</Text>
+                          </Pressable>
                           <View style={styles.reviewRating}>
                             <SymbolView name={Icons.star} tintColor="#C8FF3D" size={10} />
                             <Text style={styles.reviewRatingText}>{review.rating}/10</Text>
                           </View>
                         </View>
                         <Text style={styles.reviewComment}>{review.comment}</Text>
+                        <View style={styles.reviewVoteRow}>
+                          <Pressable
+                            accessibilityLabel={`${review.author} yorumunu beğen`}
+                            onPress={() => handleVote(review.id, 'like')}
+                            style={({ pressed }) => [
+                              styles.reviewVoteButton,
+                              votes[review.id] === 'like' && styles.reviewVoteButtonLike,
+                              pressed && styles.pressed,
+                            ]}>
+                            <SymbolView
+                              name={
+                                votes[review.id] === 'like' ? Icons.likeFilled : Icons.like
+                              }
+                              tintColor={votes[review.id] === 'like' ? '#C8FF3D' : '#8A8FA3'}
+                              size={12}
+                            />
+                            <Text
+                              style={[
+                                styles.reviewVoteCount,
+                                votes[review.id] === 'like' && styles.reviewVoteCountLike,
+                              ]}>
+                              {review.likeCount}
+                            </Text>
+                          </Pressable>
+                          <Pressable
+                            accessibilityLabel={`${review.author} yorumunu beğenme`}
+                            onPress={() => handleVote(review.id, 'dislike')}
+                            style={({ pressed }) => [
+                              styles.reviewVoteButton,
+                              votes[review.id] === 'dislike' && styles.reviewVoteButtonDislike,
+                              pressed && styles.pressed,
+                            ]}>
+                            <SymbolView
+                              name={
+                                votes[review.id] === 'dislike' ? Icons.dislikeFilled : Icons.dislike
+                              }
+                              tintColor={
+                                votes[review.id] === 'dislike' ? '#FF6B81' : '#8A8FA3'
+                              }
+                              size={12}
+                            />
+                            <Text
+                              style={[
+                                styles.reviewVoteCount,
+                                votes[review.id] === 'dislike' && styles.reviewVoteCountDislike,
+                              ]}>
+                              {review.dislikeCount}
+                            </Text>
+                          </Pressable>
+                        </View>
                         <View style={styles.reviewFooter}>
                           <Text style={styles.reviewDate}>
                             {formatDate(review.createdAt)}
@@ -534,7 +654,9 @@ const styles = StyleSheet.create({
     color: '#101308',
   },
   hero: {
-    height: 200,
+    width: '100%',
+    aspectRatio: 16 / 9,
+    maxHeight: 340,
     borderRadius: 22,
     overflow: 'hidden',
     backgroundColor: '#171923',
@@ -787,6 +909,9 @@ const styles = StyleSheet.create({
     padding: 12,
     marginTop: 10,
   },
+  reviewCardFocused: {
+    borderColor: '#C8FF3D',
+  },
   reviewHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -795,6 +920,17 @@ const styles = StyleSheet.create({
   reviewAuthor: {
     color: '#F7F8FC',
     fontSize: 13,
+    fontWeight: '800',
+  },
+  reviewAuthorButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flexShrink: 1,
+  },
+  reviewAuthorArrow: {
+    color: '#777C91',
+    fontSize: 16,
     fontWeight: '800',
   },
   reviewRating: {
@@ -848,6 +984,42 @@ const styles = StyleSheet.create({
   reviewActionDanger: {
     color: '#FF6B81',
   },
+  reviewVoteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 10,
+  },
+  reviewVoteButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 28,
+    paddingHorizontal: 10,
+    borderRadius: 14,
+    backgroundColor: '#171923',
+    borderWidth: 1,
+    borderColor: '#262836',
+  },
+  reviewVoteButtonLike: {
+    borderColor: '#C8FF3D',
+    backgroundColor: '#1F2410',
+  },
+  reviewVoteButtonDislike: {
+    borderColor: '#FF6B81',
+    backgroundColor: '#251318',
+  },
+  reviewVoteCount: {
+    color: '#8A8FA3',
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  reviewVoteCountLike: {
+    color: '#C8FF3D',
+  },
+  reviewVoteCountDislike: {
+    color: '#FF6B81',
+  },
   similarCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -861,7 +1033,7 @@ const styles = StyleSheet.create({
   },
   similarImage: {
     width: 64,
-    height: 86,
+    height: 96,
     borderRadius: 10,
     backgroundColor: '#171923',
   },

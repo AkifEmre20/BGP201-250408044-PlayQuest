@@ -1,5 +1,5 @@
 import { GAME_CATALOG, normalizeGenre, type GameCatalogEntry, type GameImageSource } from '@/constants/games';
-import { steamPosterUrl } from '@/constants/steam';
+import { steamHeroUrl, steamPosterUrl } from '@/constants/steam';
 import { getSteamGames, type SteamGame } from '@/services/steam';
 
 export type PlayQuestGame = {
@@ -13,7 +13,7 @@ export type PlayQuestGame = {
   rating: string | null;
   /** Dikey kart görseli (poster). */
   imageSource: GameImageSource | null;
-  /** Yatay kapak görseli (ana sayfa kahraman kartı). */
+  /** Geniş yatay görsel (ana sayfa ve detay sayfası kahraman kartı). */
   wideImageSource: GameImageSource | null;
   description: string | null;
   releaseDate: string | null;
@@ -38,8 +38,9 @@ function toGame(entry: GameCatalogEntry, steam: SteamGame | null): PlayQuestGame
     ...(entry.extraGenres ?? []),
   ];
   const uniqueGenres = [...new Set(genres)];
-  const headerImage = steam?.headerImage ? { uri: steam.headerImage } : null;
-  const posterImage = steam ? { uri: steamPosterUrl(entry.appId) } : null;
+  // Görsel adresleri AppID'den üretilir; Steam bilgisi gelmese bile doğru kapak görünür.
+  const posterImage: GameImageSource = { uri: steamPosterUrl(entry.appId) };
+  const heroImage: GameImageSource = { uri: steamHeroUrl(entry.appId) };
 
   return {
     appId: entry.appId,
@@ -47,8 +48,8 @@ function toGame(entry: GameCatalogEntry, steam: SteamGame | null): PlayQuestGame
     genres: uniqueGenres,
     genreLabel: uniqueGenres.length > 0 ? uniqueGenres.join(' / ') : 'Tür bilgisi yok',
     rating: ratingFromScore(steam?.metacriticScore ?? null),
-    imageSource: posterImage ?? entry.localImage ?? headerImage,
-    wideImageSource: headerImage ?? entry.localImage ?? posterImage,
+    imageSource: posterImage,
+    wideImageSource: heroImage,
     description: steam?.shortDescription ?? null,
     releaseDate: steam?.releaseDate ?? null,
     developer: steam?.developers.length ? steam.developers.join(', ') : null,

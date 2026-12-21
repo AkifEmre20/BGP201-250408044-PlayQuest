@@ -10,9 +10,10 @@ import { Icons } from '@/constants/icons';
 import { BottomTabInset, MaxContentWidth, Spacing, WebTabBarInset } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useGames } from '@/hooks/use-games';
+import { useWeeklyGame } from '@/hooks/use-weekly-game';
 import { getUserDisplayName } from '@/services/auth';
 
-/** Ana sayfadaki "Haftanın Oyunu" kartında gösterilecek oyun. */
+/** Bu hafta puan alan oyun yoksa ana sayfa kartında gösterilecek yedek oyun. */
 const HERO_APP_ID = 1091500;
 
 function openGame(appId: number) {
@@ -22,10 +23,14 @@ function openGame(appId: number) {
 export default function HomeScreen() {
   const [selectedCategory, setSelectedCategory] = useState<string>('Hepsi');
   const { games, status, failedCount, refresh } = useGames();
+  const { appId: weeklyAppId } = useWeeklyGame();
   const { user } = useAuth();
   const displayName = getUserDisplayName(user);
 
-  const hero = games.find((game) => game.appId === HERO_APP_ID) ?? games[0];
+  const weeklyGame =
+    weeklyAppId !== null ? games.find((game) => game.appId === weeklyAppId) : undefined;
+  const hero = weeklyGame ?? games.find((game) => game.appId === HERO_APP_ID) ?? games[0];
+  const isWeeklyChampion = weeklyGame !== undefined;
   const recommendations = games.filter((game) => game.appId !== hero?.appId);
   const visibleGames =
     selectedCategory === 'Hepsi'
@@ -45,8 +50,10 @@ export default function HomeScreen() {
             </View>
             {user ? (
               <Pressable
-                accessibilityLabel="Hesabım"
-                onPress={() => router.push('/auth')}
+                accessibilityLabel="Profilim"
+                onPress={() =>
+                  router.push({ pathname: '/profile/[uid]', params: { uid: user.uid } })
+                }
                 style={({ pressed }) => [styles.profileButton, pressed && styles.pressed]}>
                 <Text style={styles.profileText}>{displayName.charAt(0).toUpperCase()}</Text>
                 <View style={styles.onlineDot} />
@@ -86,9 +93,11 @@ export default function HomeScreen() {
               <View style={styles.heroOverlay} />
               <View style={styles.heroContent}>
                 <View style={styles.heroBadge}>
-                  <Text style={styles.heroBadgeText}>HAFTANIN OYUNU</Text>
+                  <Text style={styles.heroBadgeText}>
+                    {isWeeklyChampion ? 'HAFTANIN OYUNU' : 'ÖNE ÇIKAN OYUN'}
+                  </Text>
                 </View>
-                <Text numberOfLines={1} style={styles.heroTitle}>
+                <Text numberOfLines={2} style={styles.heroTitle}>
                   {hero.title}
                 </Text>
                 <View style={styles.heroMeta}>
@@ -316,7 +325,9 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   hero: {
-    height: 210,
+    width: '100%',
+    aspectRatio: 16 / 9,
+    maxHeight: 340,
     borderRadius: 24,
     overflow: 'hidden',
     backgroundColor: '#171923',
@@ -444,7 +455,7 @@ const styles = StyleSheet.create({
   },
   gameImage: {
     width: 145,
-    height: 176,
+    aspectRatio: 2 / 3,
     borderRadius: 18,
     backgroundColor: '#171923',
   },
