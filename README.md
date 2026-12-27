@@ -1,92 +1,132 @@
-# Welcome to your Expo app 👋
+# PlayQuest
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Oyunları keşfetmek, puanlamak ve yorumlamak için geliştirilmiş bir React Native (Expo) mobil uygulaması.
 
-## Get started
+| | |
+| --- | --- |
+| **Ders** | BGP 201 Mobil Programlama – Dönem Projesi |
+| **Öğrenci** | Akif Emre Gök |
+| **Öğrenci No** | 250408044 |
+| **Kategori** | Hobi ve Koleksiyon |
+| **Çalışma şekli** | Bireysel |
+| **Demo videosu** | [docs/PlayQuest-Demo.mp4](docs/PlayQuest-Demo.mp4) |
 
-1. Install dependencies
+## Uygulamanın amacı
+
+PlayQuest, oyuncuların yeni oyunlar bulmasını ve oyunlar hakkındaki görüşlerini paylaşmasını sağlar. Oyun bilgileri Steam'den güncel olarak alınır. Kullanıcılar oyunlara puan verir, yorum yazar, favori listesi oluşturur ve diğer oyuncuları takip eder.
+
+## Özellikler
+
+- **Kayıt ve giriş:** E-posta ve şifreyle hesap açma, giriş ve çıkış
+- **Ana sayfa:** Haftanın en çok puan alan oyunu ve türe göre öneriler
+- **Keşfet:** 50 oyunluk katalogda ada veya türe göre arama, kategori filtresi, aşağı çekerek yenileme
+- **Oyun detayı:** Steam bilgileri, 1-10 arası puanlama ve benzer oyunlar
+- **Yorumlar:** Ekleme, listeleme, düzenleme, silme ve beğenme/beğenmeme
+- **Favoriler:** Beğenilen oyunların kişisel listesi
+- **Profil:** Kullanıcının puanları, yorumları, favorileri ve takip listeleri
+- **Durum yönetimi:** Yükleniyor, hata ve boş liste mesajları; Steam'e ulaşılamazsa yerel oyun listesi
+
+## Ekran görüntüleri
+
+| Ana Sayfa | Keşfet | Oyun Detayı |
+| --- | --- | --- |
+| <img src="docs/ekran-goruntuleri/01-ana-sayfa.png" width="240" alt="Ana sayfa"> | <img src="docs/ekran-goruntuleri/02-kesfet.png" width="240" alt="Keşfet ekranı"> | <img src="docs/ekran-goruntuleri/03-oyun-detayi.png" width="240" alt="Oyun detayı ekranı"> |
+
+| Profil | Giriş / Kayıt | Favoriler |
+| --- | --- | --- |
+| <img src="docs/ekran-goruntuleri/04-profil.png" width="240" alt="Profil ekranı"> | <img src="docs/ekran-goruntuleri/05-giris.png" width="240" alt="Giriş ve kayıt ekranı"> | <img src="docs/ekran-goruntuleri/06-favoriler.png" width="240" alt="Favoriler ekranı"> |
+
+Görüntüler uygulamanın web sürümünden alınmıştır. Telefonda sekmeler ekranın altındadır.
+
+## Kullanılan kütüphaneler ve API'ler
+
+| Kütüphane / API | Kullanım amacı |
+| --- | --- |
+| React Native, Expo SDK 58, TypeScript | Uygulamanın temeli |
+| React Navigation (`native`, `native-stack`, `bottom-tabs`) | Stack ve Tab navigasyonu |
+| Firebase Authentication | Kayıt, giriş ve çıkış |
+| Cloud Firestore | Yorum, puan, favori, profil ve takip verileri |
+| Steam mağaza API'si (`store.steampowered.com/api/appdetails`) | Oyun adı, tür, açıklama, puan ve çıkış tarihi |
+| expo-image | Oyun kapaklarını gösterme |
+| expo-symbols | İkonlar |
+| react-native-reanimated | Açılış animasyonu |
+| react-native-safe-area-context | Çentikli ekranlara uyum |
+
+## Kurulum ve çalıştırma
+
+Gerekenler: Node.js ve telefonda Expo Go (veya bir emülatör).
+
+1. Paketleri yükleyin:
 
    ```bash
    npm install
    ```
 
-2. Start the app
+2. Proje kök klasöründe `.env` dosyasını oluşturun ve Firebase anahtarını yazın:
+
+   ```dotenv
+   EXPO_PUBLIC_FIREBASE_API_KEY=firebase_web_api_key
+   ```
+
+   > `.env` dosyası güvenlik nedeniyle depoda yoktur; öğretim elemanına depo dışından iletilir. Gerekli değişkenin örneği `.env.example` dosyasındadır. Anahtar olmadan uygulama Firebase'e bağlanamaz.
+
+3. Uygulamayı başlatın ve QR kodu Expo Go ile okutun:
 
    ```bash
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Firebase (bulut arka uç)
-
-Uygulama, Firebase Authentication (e-posta/şifre) ve Cloud Firestore kullanır.
-Yapılandırma `src/constants/firebase.ts` içindedir; `apiKey` değeri `.env`
-dosyasından okunur.
-
-Proje kökünde `.env.example` dosyasını `.env` olarak kopyalayıp Firebase
-Console'daki web uygulama `apiKey` değerini yaz:
+Kod kontrolleri:
 
 ```bash
-cp .env.example .env
+npx tsc --noEmit
+npx expo lint
 ```
 
-```dotenv
-EXPO_PUBLIC_FIREBASE_API_KEY=firebase_web_api_key
-```
+### Firebase ayarları
 
-Firebase Console'da bir kez yapılması gerekenler:
+Proje kendi Firebase projesine bağlıdır. Yeni bir Firebase projesiyle kurmak için `src/constants/firebase.ts` içindeki değerler değiştirilir ve konsolda şu adımlar yapılır:
 
-1. **Authentication → Sign-in method** → Email/Password sağlayıcısını etkinleştir.
-2. **Firestore Database** → veritabanını oluştur.
-3. **Firestore → Rules** sekmesine proje kökündeki `firestore.rules` dosyasının içeriğini yapıştırıp yayınla.
+1. **Authentication → Sign-in method:** Email/Password etkinleştirilir.
+2. **Firestore Database:** Veritabanı oluşturulur.
+3. **Firestore → Rules:** `firestore.rules` dosyasının içeriği yayınlanır.
 
-Kullanılan koleksiyonlar:
-
-| Koleksiyon | Amaç |
+| Koleksiyon | İçerik |
 | --- | --- |
-| `profiles/{uid}` | Kullanıcı profili (`displayName`, `createdAt`) |
-| `reviews/{reviewId}` | Oyun yorumları (ekleme, listeleme, güncelleme, silme) ve beğeni/beğenmeme sayaçları |
-| `reviewVotes/{uid}/votes/{reviewId}` | Kullanıcının yorumlara verdiği beğeni/beğenmeme oyu |
-| `ratings/{uid}/games/{appId}` | Kullanıcının 10 üzerinden puanı |
-| `ratingEvents/{uid}_{appId}` | Haftanın oyununu belirlemek için haftalık puan kayıtları |
-| `favorites/{uid}/games/{appId}` | Kullanıcının beğendiği oyunlar |
-| `follows/{uid}/following/{targetUid}` | Kullanıcının takip ettiği kişiler |
-| `followers/{uid}/followers/{followerUid}` | Kullanıcıyı takip eden kişiler |
+| `profiles/{uid}` | Kullanıcı profili |
+| `reviews/{reviewId}` | Oyun yorumları ve beğeni sayaçları |
+| `reviewVotes/{uid}/votes/{reviewId}` | Kullanıcının yorumlara verdiği oylar |
+| `ratings/{uid}/games/{appId}` | Kullanıcının oyunlara verdiği puanlar |
+| `ratingEvents/{uid}_{appId}` | Haftanın oyununu belirleyen puan kayıtları |
+| `favorites/{uid}/games/{appId}` | Favori oyunlar |
+| `follows/{uid}/following/{targetUid}` | Takip edilen kişiler |
+| `followers/{uid}/followers/{followerUid}` | Takipçiler |
 
-## Get a fresh project
+## Klasör yapısı
 
-When you're ready, run:
-
-```bash
-npm run reset-project
+```text
+├── App.tsx            # giriş dosyası, sağlayıcıları ve navigasyonu başlatır
+├── firestore.rules    # veritabanı güvenlik kuralları
+├── docs/              # ekran görüntüleri, sunum ve demo videosu
+└── src/
+    ├── screens/       # ekranlar
+    ├── components/    # tekrar kullanılan bileşenler ve ekran parçaları
+    ├── navigation/    # AppNavigator (Stack), TabNavigator (Tab), parametre tipleri, bağlantı adresleri
+    ├── context/       # AuthContext: oturum bilgisini ekranlarla paylaşır
+    ├── services/      # Firebase ve Steam API çağrıları
+    ├── hooks/         # özel hook'lar
+    ├── types/         # veri modelleri
+    ├── utils/         # form doğrulama, tarih ve puan hesapları
+    └── constants/     # tema (renk, yazı boyutu), ikonlar, oyun kataloğu
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Navigasyon React Navigation ile kurulmuştur. `AppNavigator.tsx` kök Stack'i (sekmeler, oyun detayı, profil, giriş), `TabNavigator.tsx` ise üç sekmeyi (Ana Sayfa, Keşfet, Favoriler) tanımlar. Ekran parametrelerinin tipleri `navigation/types.ts` dosyasındadır.
 
-### Other setup steps
+Web sürümünde tarayıcı Steam API'sine doğrudan erişime izin vermez (CORS); orada yerel oyun listesi gösterilir. Telefonda güncel Steam bilgileri kullanılır.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Yapay zekâ kullanım beyanı
 
-## Learn more
+Bu projede yapay zekâ araçları yardımcı olarak kullanılmıştır:
 
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- **Claude (Claude Code):** Projenin ders yönergesine göre incelenmesi, klasör yapısının ve dosya adlarının düzenlenmesi, renk ve yazı boyutlarının tema dosyasına taşınması, uzun ekranların bileşenlere bölünmesi, navigasyonun React Navigation'a geçirilmesi, ekran görüntülerinin alınması, APK ayarları, README ve sunum taslağı.
+- **DeepSeek ve Claude (ilk geliştirme aşaması):** Uygulama geliştirilirken yardımcı araç olarak kullanıldı.
