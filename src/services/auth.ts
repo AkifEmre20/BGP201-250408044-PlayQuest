@@ -10,18 +10,7 @@ import { Platform } from 'react-native';
 
 import { auth } from '@/services/firebase';
 import { ensureUserProfile } from '@/services/profiles';
-
-export type AuthUser = {
-  uid: string;
-  email: string | null;
-  displayName: string | null;
-};
-
-export type AuthState = {
-  user: AuthUser | null;
-  /** Firebase oturumu okundu mu? */
-  isReady: boolean;
-};
+import type { AuthState, AuthUser } from '@/types';
 
 let authState: AuthState = { user: null, isReady: false };
 const listeners = new Set<() => void>();

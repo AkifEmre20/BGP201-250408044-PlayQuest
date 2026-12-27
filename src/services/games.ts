@@ -1,31 +1,13 @@
-import { GAME_CATALOG, normalizeGenre, type GameCatalogEntry, type GameImageSource } from '@/constants/games';
+import { GAME_CATALOG, normalizeGenre } from '@/constants/games';
 import { steamHeroUrl, steamPosterUrl } from '@/constants/steam';
-import { getSteamGames, type SteamGame } from '@/services/steam';
-
-export type PlayQuestGame = {
-  appId: number;
-  title: string;
-  /** Filtreleme için normalize edilmiş türler. */
-  genres: string[];
-  /** Kart üzerinde gösterilecek tür metni. */
-  genreLabel: string;
-  /** 10 üzerinden puan; Steam puanı yoksa null. */
-  rating: string | null;
-  /** Dikey kart görseli (poster). */
-  imageSource: GameImageSource | null;
-  /** Geniş yatay görsel (ana sayfa ve detay sayfası kahraman kartı). */
-  wideImageSource: GameImageSource | null;
-  description: string | null;
-  releaseDate: string | null;
-  developer: string | null;
-  /** Bilgiler Steam'den mi geldi, yoksa yerel yedeğe mi düşüldü. */
-  isLive: boolean;
-};
-
-export type GamesResult = {
-  games: PlayQuestGame[];
-  failedCount: number;
-};
+import { getSteamGames } from '@/services/steam';
+import type {
+  GameCatalogEntry,
+  GameImageSource,
+  GamesResult,
+  PlayQuestGame,
+  SteamGame,
+} from '@/types';
 
 /** Steam meta puanı 100 üzerinden gelir; kartlarda 10 üzerinden gösterilir. */
 function ratingFromScore(score: number | null): string | null {

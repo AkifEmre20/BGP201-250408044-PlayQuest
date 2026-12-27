@@ -6,7 +6,7 @@ type SymbolName = Exclude<SymbolViewProps['name'], string>;
  * Düz metin verilen sembol adları yalnızca iOS'ta çizilir.
  * Bu eşleme iOS (SF Symbols) ve Android/web (Material Symbols) karşılıklarını verir.
  */
-export const Icons = {
+export const ICONS = {
   star: { ios: 'star.fill', android: 'star', web: 'star' },
   play: { ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' },
   search: { ios: 'magnifyingglass', android: 'search', web: 'search' },

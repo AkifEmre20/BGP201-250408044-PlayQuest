@@ -1,6 +1,8 @@
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 
 import { db } from '@/services/firebase';
+import type { UserProfile } from '@/types';
+import { timestampToIso } from '@/utils/date';
 
 /**
  * Kullanıcı profilleri Firestore'da tutulur.
@@ -9,22 +11,6 @@ import { db } from '@/services/firebase';
 
 const PROFILES_COLLECTION = 'profiles';
 const MAX_DISPLAY_NAME_LENGTH = 40;
-
-export type UserProfile = {
-  uid: string;
-  displayName: string;
-  createdAt: string | null;
-};
-
-function timestampToIso(value: unknown): string | null {
-  if (value && typeof value === 'object' && 'toDate' in value) {
-    const maybeTimestamp = value as { toDate?: unknown };
-    if (typeof maybeTimestamp.toDate === 'function') {
-      return (maybeTimestamp.toDate as () => Date)().toISOString();
-    }
-  }
-  return typeof value === 'string' ? value : null;
-}
 
 function normalizeDisplayName(displayName: string): string {
   const name = displayName.trim().slice(0, MAX_DISPLAY_NAME_LENGTH);

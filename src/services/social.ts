@@ -7,6 +7,7 @@ import {
 } from 'firebase/firestore';
 
 import { db } from '@/services/firebase';
+import { timestampToIso } from '@/utils/date';
 
 /**
  * Takip sistemi iki yönlü saklanır (hızlı listeleme için):
@@ -16,16 +17,6 @@ import { db } from '@/services/firebase';
 
 const FOLLOWS_COLLECTION = 'follows';
 const FOLLOWERS_COLLECTION = 'followers';
-
-function timestampToIso(value: unknown): string {
-  if (value && typeof value === 'object' && 'toDate' in value) {
-    const maybeTimestamp = value as { toDate?: unknown };
-    if (typeof maybeTimestamp.toDate === 'function') {
-      return (maybeTimestamp.toDate as () => Date)().toISOString();
-    }
-  }
-  return typeof value === 'string' ? value : '';
-}
 
 /** Kullanıcıyı takip eder. */
 export async function followUser(followerUid: string, targetUid: string): Promise<void> {
@@ -58,7 +49,7 @@ export async function listFollowingIds(uid: string): Promise<string[]> {
   const snapshot = await getDocs(collection(db, FOLLOWS_COLLECTION, uid, 'following'));
 
   return snapshot.docs
-    .map((item) => ({ uid: item.id, createdAt: timestampToIso(item.data().createdAt) }))
+    .map((item) => ({ uid: item.id, createdAt: timestampToIso(item.data().createdAt) ?? '' }))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map((item) => item.uid);
 }
@@ -68,7 +59,7 @@ export async function listFollowerIds(uid: string): Promise<string[]> {
   const snapshot = await getDocs(collection(db, FOLLOWERS_COLLECTION, uid, 'followers'));
 
   return snapshot.docs
-    .map((item) => ({ uid: item.id, createdAt: timestampToIso(item.data().createdAt) }))
+    .map((item) => ({ uid: item.id, createdAt: timestampToIso(item.data().createdAt) ?? '' }))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map((item) => item.uid);
 }

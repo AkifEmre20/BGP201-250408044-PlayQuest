@@ -5,6 +5,7 @@ import {
   STEAM_APP_DETAILS_FIELDS,
   STEAM_PROXY_PATH,
 } from '@/constants/steam';
+import type { SteamGame } from '@/types';
 
 /**
  * Steam mağaza uç noktası üzerinden oyun bilgisi çeker.
@@ -20,18 +21,6 @@ const REQUEST_TIMEOUT_MS = 10_000;
 const CACHE_TTL_MS = 30 * 60 * 1000;
 const FAILURE_TTL_MS = 60 * 1000;
 const MAX_CONCURRENT_REQUESTS = 4;
-
-export type SteamGame = {
-  appId: number;
-  name: string;
-  genres: string[];
-  releaseDate: string | null;
-  developers: string[];
-  metacriticScore: number | null;
-  /** Yatay kapak görseli. */
-  headerImage: string | null;
-  shortDescription: string | null;
-};
 
 type CacheEntry = { value: SteamGame | null; expiresAt: number };
 

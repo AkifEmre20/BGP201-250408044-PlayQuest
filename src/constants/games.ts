@@ -1,21 +1,6 @@
-/** Yerel `require()` sonucu veya uzak kapak adresi. */
-export type GameImageSource = number | { uri: string };
+import type { GameCatalogEntry } from '@/types';
 
-/**
- * PlayQuest'te gösterilen oyunların Steam AppID kataloğu.
- * Başlık, tür, kapak ve puan bilgileri çalışma anında Steam'den çekilir;
- * buradaki alanlar yalnızca çevrimdışı/yedek durumlar içindir.
- */
-export type GameCatalogEntry = {
-  appId: number;
-  /** Steam'e ulaşılamadığında gösterilecek ad. */
-  fallbackTitle: string;
-  /** Steam tür listesinde olmayan ek etiketler (ör. CS2 için FPS). */
-  extraGenres?: string[];
-  /** Yerel kapak görseli; Steam görseline ulaşılamazsa kullanılır. */
-  localImage?: GameImageSource;
-};
-
+/** Uygulamada gösterilen oyunlar. */
 export const GAME_CATALOG: GameCatalogEntry[] = [
   {
     appId: 730,

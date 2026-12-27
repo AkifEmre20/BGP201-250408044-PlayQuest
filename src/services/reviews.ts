@@ -17,8 +17,11 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 
-import { getUserDisplayName, type AuthUser } from '@/services/auth';
+import { getUserDisplayName } from '@/services/auth';
 import { db } from '@/services/firebase';
+import type { AuthUser, GameReview, ReviewVote, UserRating } from '@/types';
+import { timestampToIso } from '@/utils/date';
+import { assertValidRating, isValidRating, normalizeComment } from '@/utils/validation';
 
 /**
  * Yorum, puan ve beğeniler Firestore'da tutulur.
@@ -36,63 +39,6 @@ const REVIEW_VOTES_COLLECTION = 'reviewVotes';
 const RATINGS_COLLECTION = 'ratings';
 const RATING_EVENTS_COLLECTION = 'ratingEvents';
 const FAVORITES_COLLECTION = 'favorites';
-
-export const MIN_RATING = 1;
-export const MAX_RATING = 10;
-export const MAX_COMMENT_LENGTH = 500;
-
-export type GameReview = {
-  id: string;
-  appId: number;
-  /** Yorumu yazan kullanıcının Firebase kimliği. */
-  uid: string;
-  author: string;
-  /** 10 üzerinden puan. */
-  rating: number;
-  comment: string;
-  /** ISO tarih metni. */
-  createdAt: string;
-  /** Düzenlendiyse ISO tarih metni. */
-  updatedAt: string | null;
-  likeCount: number;
-  dislikeCount: number;
-};
-
-/** Yorum oyu: beğeni (like) veya beğenmeme (dislike). */
-export type ReviewVote = 'like' | 'dislike';
-
-function isValidRating(value: unknown): value is number {
-  return (
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= MIN_RATING &&
-    value <= MAX_RATING
-  );
-}
-
-function assertValidRating(value: number): void {
-  if (!isValidRating(value)) {
-    throw new Error('Puan 1 ile 10 arasında olmalı.');
-  }
-}
-
-function normalizeComment(value: string): string {
-  const comment = value.trim().slice(0, MAX_COMMENT_LENGTH);
-  if (comment.length === 0) {
-    throw new Error('Yorum boş olamaz.');
-  }
-  return comment;
-}
-
-function timestampToIso(value: unknown): string | null {
-  if (value && typeof value === 'object' && 'toDate' in value) {
-    const maybeTimestamp = value as { toDate?: unknown };
-    if (typeof maybeTimestamp.toDate === 'function') {
-      return (maybeTimestamp.toDate as () => Date)().toISOString();
-    }
-  }
-  return typeof value === 'string' ? value : null;
-}
 
 function mapReview(snapshot: QueryDocumentSnapshot<DocumentData>): GameReview {
   const data = snapshot.data();
@@ -336,11 +282,6 @@ export async function listUserReviews(uid: string): Promise<GameReview[]> {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export type UserRating = {
-  appId: number;
-  rating: number;
-};
-
 /** Kullanıcının oyunlara verdiği puanları listeler (en yeni önce). */
 export async function listUserRatings(uid: string): Promise<UserRating[]> {
   const snapshot = await getDocs(collection(db, RATINGS_COLLECTION, uid, 'games'));
@@ -354,22 +295,4 @@ export async function listUserRatings(uid: string): Promise<UserRating[]> {
     .filter((item) => Number.isInteger(item.appId) && item.appId > 0 && isValidRating(item.rating))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .map(({ appId, rating }) => ({ appId, rating }));
-}
-
-/** Kullanıcının verdiği puanların ortalaması; puan yoksa null. */
-export function averageUserRating(ratings: UserRating[]): number | null {
-  if (ratings.length === 0) {
-    return null;
-  }
-  const total = ratings.reduce((sum, item) => sum + item.rating, 0);
-  return Math.round((total / ratings.length) * 10) / 10;
-}
-
-/** Yorumların ortalama puanı; yorum yoksa null. */
-export function averageReviewRating(reviews: GameReview[]): number | null {
-  if (reviews.length === 0) {
-    return null;
-  }
-  const total = reviews.reduce((sum, review) => sum + review.rating, 0);
-  return Math.round((total / reviews.length) * 10) / 10;
 }
