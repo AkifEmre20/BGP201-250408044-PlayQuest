@@ -1,12 +1,13 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { COLORS, FONT_SIZES } from '@/constants/theme';
-import { openAuth, openProfile } from '@/navigation/actions';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
 import { getUserDisplayName } from '@/services/auth';
 import type { AuthUser } from '@/types';
 
 /** Karşılama yazısı ve profil/giriş düğmesi. */
 export function HomeHeader({ user }: { user: AuthUser | null }) {
+  const { openAuth, openProfile } = useAppNavigation();
   const displayName = getUserDisplayName(user);
 
   return (

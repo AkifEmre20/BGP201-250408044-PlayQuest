@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,21 +5,21 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { FavoriteCard } from '@/components/favorites/FavoriteCard';
 import { ICONS } from '@/constants/icons';
 import {
-  BOTTOM_TAB_INSET,
   COLORS,
   FONT_SIZES,
   MAX_CONTENT_WIDTH,
   SPACING,
   WEB_TAB_BAR_INSET,
 } from '@/constants/theme';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
 import { useAuth } from '@/hooks/useAuth';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useGames } from '@/hooks/useGames';
-import { openAuth } from '@/navigation/actions';
 import type { PlayQuestGame } from '@/types';
 
 export default function FavoritesScreen() {
   const { user } = useAuth();
+  const { openAuth, openExplore } = useAppNavigation();
   const { games } = useGames();
   const { favoriteIds, isLoaded, error, reload, removeFavorite } = useFavorites();
 
@@ -98,7 +97,7 @@ export default function FavoritesScreen() {
                   Bir oyunu beğenmek için oyun sayfasındaki kalbe dokun; burada listelenecek.
                 </Text>
                 <Pressable
-                  onPress={() => router.push('/explore')}
+                  onPress={openExplore}
                   style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}>
                   <Text style={styles.actionText}>Oyunları Keşfet</Text>
                 </Pressable>
@@ -190,7 +189,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   listFooter: {
-    height: BOTTOM_TAB_INSET + SPACING.four,
+    height: SPACING.four,
   },
   pressed: {
     opacity: 0.84,

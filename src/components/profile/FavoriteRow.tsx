@@ -2,11 +2,12 @@ import { FlatList, Pressable, StyleSheet, Text } from 'react-native';
 
 import { GameCover } from '@/components/GameCover';
 import { COLORS, FONT_SIZES } from '@/constants/theme';
-import { openGame } from '@/navigation/actions';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
 import type { PlayQuestGame } from '@/types';
 
 /** Profildeki favori oyunların yatay listesi. */
 export function FavoriteRow({ games }: { games: PlayQuestGame[] }) {
+  const { openGame } = useAppNavigation();
   return (
     <FlatList
       horizontal

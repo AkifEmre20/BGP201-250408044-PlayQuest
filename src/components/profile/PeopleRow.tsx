@@ -1,7 +1,7 @@
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { COLORS, FONT_SIZES } from '@/constants/theme';
-import { openProfile } from '@/navigation/actions';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
 import type { SocialUser } from '@/types';
 
 /** Takip edilenler veya takipçiler için yatay kişi listesi. */
@@ -19,6 +19,7 @@ export function PeopleRow({ people }: { people: SocialUser[] }) {
 }
 
 function UserChip({ person }: { person: SocialUser }) {
+  const { openProfile } = useAppNavigation();
   return (
     <Pressable
       accessibilityLabel={`${person.displayName} profilini aç`}

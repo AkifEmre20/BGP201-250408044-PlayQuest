@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { GameCover } from '@/components/GameCover';
 import { COLORS, FONT_SIZES } from '@/constants/theme';
-import { openGame } from '@/navigation/actions';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
 import type { PlayQuestGame } from '@/types';
 
 type SimilarGamesProps = {
@@ -13,6 +13,7 @@ type SimilarGamesProps = {
 
 /** Ortak türlere göre önerilen oyunlar; öneri yoksa görünmez. */
 export function SimilarGames({ title, games }: SimilarGamesProps) {
+  const { openGame } = useAppNavigation();
   if (games.length === 0) {
     return null;
   }

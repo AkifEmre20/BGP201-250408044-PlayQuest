@@ -3,11 +3,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GameCover } from '@/components/GameCover';
 import { RatingBadge } from '@/components/RatingBadge';
 import { COLORS, FONT_SIZES } from '@/constants/theme';
-import { openGame } from '@/navigation/actions';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
 import type { PlayQuestGame } from '@/types';
 
 /** Keşfet ekranındaki iki sütunlu listede tek oyun kartı. */
 export function GameGridItem({ game }: { game: PlayQuestGame }) {
+  const { openGame } = useAppNavigation();
   return (
     <Pressable
       onPress={() => openGame(game.appId)}

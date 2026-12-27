@@ -3,11 +3,12 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GameCover } from '@/components/GameCover';
 import { RatingBadge } from '@/components/RatingBadge';
 import { COLORS, FONT_SIZES } from '@/constants/theme';
-import { openGame } from '@/navigation/actions';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
 import type { PlayQuestGame } from '@/types';
 
 /** Önerilen oyunların yatay kaydırılan listesi. */
 export function GameRow({ games }: { games: PlayQuestGame[] }) {
+  const { openGame } = useAppNavigation();
   return (
     <FlatList
       data={games}

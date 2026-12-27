@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { COLORS, FONT_SIZES } from '@/constants/theme';
-import { goHome } from '@/navigation/actions';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
 import { signOutCurrentUser } from '@/services/auth';
 
 /** Kendi profilinin altındaki oturum kapatma düğmesi. */
 export function SignOutSection() {
+  const { goHome } = useAppNavigation();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

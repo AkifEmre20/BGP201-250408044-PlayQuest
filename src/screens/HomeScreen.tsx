@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,13 +9,13 @@ import { HomeHeader } from '@/components/home/HomeHeader';
 import { StatsCard } from '@/components/home/StatsCard';
 import { SteamWarning } from '@/components/SteamWarning';
 import {
-  BOTTOM_TAB_INSET,
   COLORS,
   FONT_SIZES,
   MAX_CONTENT_WIDTH,
   SPACING,
   WEB_TAB_BAR_INSET,
 } from '@/constants/theme';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
 import { useAuth } from '@/hooks/useAuth';
 import { useGames } from '@/hooks/useGames';
 import { useWeeklyGame } from '@/hooks/useWeeklyGame';
@@ -29,6 +28,7 @@ export default function HomeScreen() {
   const { games, status, failedCount, refresh } = useGames();
   const { appId: weeklyAppId } = useWeeklyGame();
   const { user } = useAuth();
+  const { openExplore } = useAppNavigation();
 
   const weeklyGame =
     weeklyAppId !== null ? games.find((game) => game.appId === weeklyAppId) : undefined;
@@ -65,7 +65,7 @@ export default function HomeScreen() {
                   : 'Steam verilerine göre önerildi'}
               </Text>
             </View>
-            <Pressable onPress={() => router.push('/explore')}>
+            <Pressable onPress={openExplore}>
               <Text style={styles.seeAll}>Tümünü gör</Text>
             </Pressable>
           </View>
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: SPACING.three,
     paddingTop: WEB_TAB_BAR_INSET,
-    paddingBottom: BOTTOM_TAB_INSET + SPACING.four,
+    paddingBottom: SPACING.four,
     maxWidth: MAX_CONTENT_WIDTH,
     width: '100%',
     alignSelf: 'center',

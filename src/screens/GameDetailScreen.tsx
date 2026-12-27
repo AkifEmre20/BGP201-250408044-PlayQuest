@@ -1,4 +1,3 @@
-import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -21,21 +20,21 @@ import { SimilarGames } from '@/components/game/SimilarGames';
 import { TopBar } from '@/components/TopBar';
 import { ICONS } from '@/constants/icons';
 import { COLORS, FONT_SIZES, MAX_CONTENT_WIDTH, SPACING } from '@/constants/theme';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
 import { useAuth } from '@/hooks/useAuth';
 import { useGameActivity } from '@/hooks/useGameActivity';
 import { useGames } from '@/hooks/useGames';
 import { useReviewForm } from '@/hooks/useReviewForm';
-import { openAuth } from '@/navigation/actions';
-import type { RootStackParamList } from '@/navigation/types';
+import type { GameDetailScreenProps } from '@/navigation/types';
 import { findSimilarGames } from '@/services/games';
 import type { ReviewVote } from '@/types';
 
-export default function GameDetailScreen() {
-  const params = useLocalSearchParams<RootStackParamList['GameDetail']>();
-  const appId = Number(params.appId);
+export default function GameDetailScreen({ route }: GameDetailScreenProps) {
+  const { appId, reviewId } = route.params;
   const { games, status } = useGames();
   const game = games.find((item) => item.appId === appId);
   const { user } = useAuth();
+  const { goBack, openAuth } = useAppNavigation();
 
   const activity = useGameActivity(Number.isFinite(appId) ? appId : -1);
   const { reviews, votes, userRating, isLiked, isLoading, error, averageRating, reload } = activity;
@@ -49,10 +48,10 @@ export default function GameDetailScreen() {
   const similarGames = game ? findSimilarGames(games, game, 2) : [];
 
   /**
-   * Profilden bir yoruma tıklanınca oyun sayfası `focus=reviews` parametresiyle açılır;
-   * sayfa yorumlar bölümüne (varsa ilgili yoruma) kaydırılır.
+   * Profilden bir yoruma tıklanınca oyun sayfası `reviewId` parametresiyle açılır;
+   * sayfa ilgili yoruma kaydırılır.
    */
-  const scrollKey = params.focus === 'reviews' ? `${appId}:${params.reviewId ?? ''}` : null;
+  const scrollKey = reviewId ? `${appId}:${reviewId}` : null;
 
   useEffect(() => {
     if (!scrollKey || isLoading || reviewsSectionY === null) {
@@ -64,13 +63,13 @@ export default function GameDetailScreen() {
     appliedScrollKey.current = scrollKey;
 
     const timer = setTimeout(() => {
-      const reviewOffset = params.reviewId ? reviewOffsets.current[params.reviewId] : undefined;
+      const reviewOffset = reviewId ? reviewOffsets.current[reviewId] : undefined;
       const targetY = reviewsSectionY + (reviewOffset ?? 0);
       scrollViewRef.current?.scrollTo({ y: Math.max(targetY - 12, 0), animated: true });
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [scrollKey, isLoading, reviewsSectionY, params.reviewId]);
+  }, [scrollKey, isLoading, reviewsSectionY, reviewId]);
 
   /** Giriş yapılmadıysa giriş ekranını açar; işlem başarısız olursa mesajı gösterir. */
   async function runAsUser(action: () => Promise<void>, failureMessage: string) {
@@ -93,9 +92,9 @@ export default function GameDetailScreen() {
     void runAsUser(() => activity.rateGame(value), 'Puan kaydedilemedi. İnternetini kontrol et.');
   }
 
-  function handleVote(reviewId: string, value: ReviewVote) {
+  function handleVote(votedReviewId: string, value: ReviewVote) {
     void runAsUser(
-      () => activity.voteReview(reviewId, value),
+      () => activity.voteReview(votedReviewId, value),
       'Oy kaydedilemedi. İnternetini kontrol et.',
     );
   }
@@ -108,7 +107,7 @@ export default function GameDetailScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}>
-          <TopBar title="Oyun Detayı" onBack={() => router.back()} showHome>
+          <TopBar title="Oyun Detayı" onBack={goBack} showHome>
             <LikeButton isLiked={isLiked} onPress={handleLike} />
           </TopBar>
 
@@ -154,7 +153,7 @@ export default function GameDetailScreen() {
                       key={review.id}
                       review={review}
                       isOwnReview={user !== null && review.uid === user.uid}
-                      isFocused={params.reviewId === review.id}
+                      isFocused={reviewId === review.id}
                       vote={votes[review.id]}
                       isBusy={form.isSubmitting}
                       onVote={(value) => handleVote(review.id, value)}

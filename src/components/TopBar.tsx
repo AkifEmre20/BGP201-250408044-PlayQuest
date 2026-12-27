@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ICONS } from '@/constants/icons';
 import { COLORS, FONT_SIZES, SPACING } from '@/constants/theme';
-import { goHome } from '@/navigation/actions';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
 
 type TopBarProps = {
   title: string;
@@ -17,6 +17,7 @@ type TopBarProps = {
 
 /** Stack ekranlarının üst çubuğu: geri, ana sayfa ve başlık. */
 export function TopBar({ title, onBack, showHome = false, children }: TopBarProps) {
+  const { goHome } = useAppNavigation();
   return (
     <View style={styles.topBar}>
       <Pressable

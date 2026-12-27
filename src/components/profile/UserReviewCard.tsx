@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ICONS } from '@/constants/icons';
 import { COLORS, FONT_SIZES } from '@/constants/theme';
-import { openGame } from '@/navigation/actions';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
 import type { GameReview, PlayQuestGame } from '@/types';
 import { formatDate } from '@/utils/date';
 
@@ -15,6 +15,7 @@ type UserReviewCardProps = {
 
 /** Kullanıcının yazdığı yorum; dokununca oyun sayfasındaki yorum açılır. */
 export function UserReviewCard({ review, game }: UserReviewCardProps) {
+  const { openGame } = useAppNavigation();
   return (
     <Pressable
       onPress={() => openGame(review.appId, review.id)}

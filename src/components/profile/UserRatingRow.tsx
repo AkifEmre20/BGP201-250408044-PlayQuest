@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GameCover } from '@/components/GameCover';
 import { ICONS } from '@/constants/icons';
 import { COLORS, FONT_SIZES } from '@/constants/theme';
-import { openGame } from '@/navigation/actions';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
 import type { PlayQuestGame, UserRating } from '@/types';
 
 type UserRatingRowProps = {
@@ -15,6 +15,7 @@ type UserRatingRowProps = {
 
 /** Kullanıcının bir oyuna verdiği puan. */
 export function UserRatingRow({ item, game }: UserRatingRowProps) {
+  const { openGame } = useAppNavigation();
   const title = game?.title ?? `Oyun #${item.appId}`;
 
   return (

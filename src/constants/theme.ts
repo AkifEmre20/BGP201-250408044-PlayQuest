@@ -131,7 +131,6 @@ export const SPACING = {
   six: 64,
 } as const;
 
-export const BOTTOM_TAB_INSET = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MAX_CONTENT_WIDTH = 800;
 
 /** Web'de sekmeler üstte yüzen bir çubuk olarak gösterilir; içerik bu kadar aşağıdan başlamalı. */

@@ -9,7 +9,6 @@ import { SearchBox } from '@/components/explore/SearchBox';
 import { SteamWarning } from '@/components/SteamWarning';
 import { ICONS } from '@/constants/icons';
 import {
-  BOTTOM_TAB_INSET,
   COLORS,
   FONT_SIZES,
   MAX_CONTENT_WIDTH,
@@ -195,7 +194,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   listFooter: {
-    height: BOTTOM_TAB_INSET + SPACING.four,
+    height: SPACING.four,
   },
   pressed: {
     opacity: 0.84,

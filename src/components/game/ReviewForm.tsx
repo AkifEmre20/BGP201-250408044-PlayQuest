@@ -2,8 +2,8 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { MAX_COMMENT_LENGTH } from '@/constants/review';
 import { COLORS, FONT_SIZES } from '@/constants/theme';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
 import type { ReviewFormState } from '@/hooks/useReviewForm';
-import { openAuth } from '@/navigation/actions';
 import { getUserDisplayName } from '@/services/auth';
 import type { AuthUser } from '@/types';
 
@@ -14,6 +14,7 @@ type ReviewFormProps = {
 
 /** Yorum yazma ve düzenleme formu; giriş yapılmadıysa giriş çağrısı gösterir. */
 export function ReviewForm({ user, form }: ReviewFormProps) {
+  const { openAuth } = useAppNavigation();
   if (!user) {
     return (
       <View style={styles.loginPrompt}>

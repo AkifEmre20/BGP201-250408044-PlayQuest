@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { COLORS, FONT_SIZES } from '@/constants/theme';
-import { goHome, openProfile } from '@/navigation/actions';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
 import { getAuthErrorMessage, getUserDisplayName, signOutCurrentUser } from '@/services/auth';
 import type { AuthUser } from '@/types';
 
 /** Giriş yapmış kullanıcının hesap bilgisi ve çıkış düğmesi. */
 export function AccountCard({ user }: { user: AuthUser }) {
+  const { goHome, openProfile } = useAppNavigation();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const displayName = getUserDisplayName(user);

@@ -1,41 +1,78 @@
-import { NativeTabs } from 'expo-router/native-tabs';
-import { useColorScheme } from 'react-native';
+import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { Image } from 'expo-image';
+import { SymbolView } from 'expo-symbols';
+import { Platform } from 'react-native';
 
-import { THEMES } from '@/constants/theme';
+import { WebTabBar } from '@/components/WebTabBar';
+import { ICONS } from '@/constants/icons';
+import { COLORS } from '@/constants/theme';
+import type { TabParamList } from '@/navigation/types';
+import ExploreScreen from '@/screens/ExploreScreen';
+import FavoritesScreen from '@/screens/FavoritesScreen';
+import HomeScreen from '@/screens/HomeScreen';
 
-/** Alt sekmeler (telefon): Ana Sayfa, Keşfet ve Favoriler. */
+const Tab = createBottomTabNavigator<TabParamList>();
+
+const ICON_SIZE = 24;
+
+/** Web'de sekmeler üstte gösterilir; telefonda React Navigation'ın alt çubuğu kullanılır. */
+const renderTabBar =
+  Platform.OS === 'web' ? (props: BottomTabBarProps) => <WebTabBar {...props} /> : undefined;
+
+/** Sekmeler: Ana Sayfa, Keşfet ve Favoriler. */
 export default function TabNavigator() {
-  const scheme = useColorScheme();
-  const colors = THEMES[scheme === 'dark' ? 'dark' : 'light'];
-
   return (
-    <NativeTabs
-      backgroundColor={colors.background}
-      indicatorColor={colors.backgroundElement}
-      labelStyle={{ selected: { color: colors.text } }}>
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Ana Sayfa</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/home.png')}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="explore">
-        <NativeTabs.Trigger.Label>Keşfet</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/explore.png')}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="favorites">
-        <NativeTabs.Trigger.Label>Favoriler</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          sf={{ default: 'heart', selected: 'heart.fill' }}
-          md={{ default: 'favorite_border', selected: 'favorite' }}
-        />
-      </NativeTabs.Trigger>
-    </NativeTabs>
+    <Tab.Navigator
+      tabBar={renderTabBar}
+      screenOptions={{
+        headerShown: false,
+        sceneStyle: { backgroundColor: COLORS.background },
+        tabBarActiveTintColor: COLORS.text,
+        tabBarInactiveTintColor: COLORS.muted,
+        tabBarStyle: { backgroundColor: COLORS.background, borderTopColor: COLORS.border },
+      }}>
+      <Tab.Screen
+        name="Home"
+        component={HomeScreen}
+        options={{
+          title: 'Ana Sayfa',
+          tabBarIcon: ({ color }) => (
+            <Image
+              source={require('@/assets/images/tabIcons/home.png')}
+              tintColor={color}
+              style={{ width: ICON_SIZE, height: ICON_SIZE }}
+            />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Explore"
+        component={ExploreScreen}
+        options={{
+          title: 'Keşfet',
+          tabBarIcon: ({ color }) => (
+            <Image
+              source={require('@/assets/images/tabIcons/explore.png')}
+              tintColor={color}
+              style={{ width: ICON_SIZE, height: ICON_SIZE }}
+            />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Favorites"
+        component={FavoritesScreen}
+        options={{
+          title: 'Favoriler',
+          tabBarIcon: ({ color, focused }) => (
+            <SymbolView
+              name={focused ? ICONS.heartFilled : ICONS.heart}
+              tintColor={color}
+              size={ICON_SIZE}
+            />
+          ),
+        }}
+      />
+    </Tab.Navigator>
   );
 }

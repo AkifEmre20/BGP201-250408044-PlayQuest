@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -13,21 +12,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AccountCard } from '@/components/auth/AccountCard';
 import { AuthForm } from '@/components/auth/AuthForm';
 import { TopBar } from '@/components/TopBar';
-import { HOME_HREF } from '@/constants/routes';
 import { COLORS, FONT_SIZES, MAX_CONTENT_WIDTH, SPACING } from '@/constants/theme';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
 import { useAuth } from '@/hooks/useAuth';
 import { useAuthForm } from '@/hooks/useAuthForm';
 
-function goBack() {
-  if (router.canGoBack()) {
-    router.back();
-  } else {
-    router.replace(HOME_HREF);
-  }
-}
-
 export default function AuthScreen() {
   const { user, isReady } = useAuth();
+  const { goBack } = useAppNavigation();
   const form = useAuthForm(goBack);
   const title = user ? 'Hesabım' : form.mode === 'login' ? 'Giriş Yap' : 'Kayıt Ol';
 

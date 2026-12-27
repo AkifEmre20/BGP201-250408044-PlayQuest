@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react
 import { VoteButton } from '@/components/game/VoteButton';
 import { ICONS } from '@/constants/icons';
 import { COLORS, FONT_SIZES } from '@/constants/theme';
-import { openProfile } from '@/navigation/actions';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
 import type { GameReview, ReviewVote } from '@/types';
 import { formatDateTime } from '@/utils/date';
 
@@ -34,6 +34,7 @@ export function ReviewCard({
   onDelete,
   onLayout,
 }: ReviewCardProps) {
+  const { openProfile } = useAppNavigation();
   return (
     <View onLayout={onLayout} style={[styles.reviewCard, isFocused && styles.reviewCardFocused]}>
       <View style={styles.reviewHeader}>

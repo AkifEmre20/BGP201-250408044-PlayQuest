@@ -1,4 +1,3 @@
-import { router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,21 +12,22 @@ import { UserReviewCard } from '@/components/profile/UserReviewCard';
 import { TopBar } from '@/components/TopBar';
 import { ICONS } from '@/constants/icons';
 import { COLORS, MAX_CONTENT_WIDTH, SPACING } from '@/constants/theme';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
 import { useAuth } from '@/hooks/useAuth';
 import { useGames } from '@/hooks/useGames';
 import { useProfileSocial } from '@/hooks/useProfileSocial';
 import { useUserProfile } from '@/hooks/useUserProfile';
-import type { RootStackParamList } from '@/navigation/types';
+import type { ProfileScreenProps } from '@/navigation/types';
 import { getUserDisplayName } from '@/services/auth';
 import type { PlayQuestGame } from '@/types';
 import { formatDate } from '@/utils/date';
 import { averageUserRating } from '@/utils/rating';
 
-export default function ProfileScreen() {
-  const params = useLocalSearchParams<RootStackParamList['Profile']>();
-  const uid = typeof params.uid === 'string' ? params.uid.trim() : '';
+export default function ProfileScreen({ route }: ProfileScreenProps) {
+  const uid = route.params.uid.trim();
   const profileUid = uid.length > 0 ? uid : null;
   const { user } = useAuth();
+  const { goBack } = useAppNavigation();
   const { games } = useGames();
   const { profile, reviews, ratings, favoriteIds, isLoaded, error, reload } =
     useUserProfile(profileUid);
@@ -56,7 +56,7 @@ export default function ProfileScreen() {
     <View style={styles.screen}>
       <SafeAreaView edges={['top']} style={styles.safeArea}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-          <TopBar title="Profil" onBack={() => router.back()} showHome />
+          <TopBar title="Profil" onBack={goBack} showHome />
 
           {profileUid === null ? (
             <StateCard

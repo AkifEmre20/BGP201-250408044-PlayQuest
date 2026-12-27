@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GameCover } from '@/components/GameCover';
 import { ICONS } from '@/constants/icons';
 import { COLORS, FONT_SIZES } from '@/constants/theme';
-import { openGame } from '@/navigation/actions';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
 import type { PlayQuestGame } from '@/types';
 
 type FavoriteCardProps = {
@@ -14,6 +14,7 @@ type FavoriteCardProps = {
 
 /** Favoriler listesinde tek oyun; kalbe dokununca listeden çıkar. */
 export function FavoriteCard({ game, onRemove }: FavoriteCardProps) {
+  const { openGame } = useAppNavigation();
   return (
     <View style={styles.card}>
       <Pressable

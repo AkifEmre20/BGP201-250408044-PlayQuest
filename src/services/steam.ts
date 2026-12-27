@@ -1,10 +1,4 @@
-import { Platform } from 'react-native';
-
-import {
-  STEAM_APP_DETAILS_ENDPOINT,
-  STEAM_APP_DETAILS_FIELDS,
-  STEAM_PROXY_PATH,
-} from '@/constants/steam';
+import { STEAM_APP_DETAILS_ENDPOINT, STEAM_APP_DETAILS_FIELDS } from '@/constants/steam';
 import type { SteamGame } from '@/types';
 
 /**
@@ -15,6 +9,8 @@ import type { SteamGame } from '@/types';
  * `store.steampowered.com/api/appdetails` ucundan gelir. Bu uç Valve
  * tarafından belgelenmemiştir, bu yüzden yanıtlar doğrulanır ve
  * başarısızlıkta uygulama yerel yedek veriye düşer.
+ *
+ * Web'de tarayıcı bu isteği engeller (CORS); orada yerel yedek veri görünür.
  */
 
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -68,10 +64,7 @@ function normalize(appId: number, data: Record<string, unknown>): SteamGame | nu
 }
 
 function buildRequestUrl(appId: number): string {
-  const query = `appids=${appId}&filters=${STEAM_APP_DETAILS_FIELDS}&l=turkish`;
-  return Platform.OS === 'web'
-    ? `${STEAM_PROXY_PATH}?appids=${appId}`
-    : `${STEAM_APP_DETAILS_ENDPOINT}?${query}`;
+  return `${STEAM_APP_DETAILS_ENDPOINT}?appids=${appId}&filters=${STEAM_APP_DETAILS_FIELDS}&l=turkish`;
 }
 
 async function requestGame(appId: number): Promise<SteamGame | null> {

@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { COLORS, FONT_SIZES } from '@/constants/theme';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
 import { useAuth } from '@/hooks/useAuth';
 import type { UseProfileSocialResult } from '@/hooks/useProfileSocial';
-import { openAuth } from '@/navigation/actions';
 
 type FollowButtonProps = {
   isOwnProfile: boolean;
@@ -13,6 +13,7 @@ type FollowButtonProps = {
 
 /** Takip et/takipten çık düğmesi ve takip hataları; kendi profilinde düğme gizlenir. */
 export function FollowButton({ isOwnProfile, social }: FollowButtonProps) {
+  const { openAuth } = useAppNavigation();
   const { user } = useAuth();
   const { isFollowing, toggleFollow, error: socialError } = social;
   const [isBusy, setIsBusy] = useState(false);
